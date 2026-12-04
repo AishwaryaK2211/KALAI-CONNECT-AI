@@ -1,0 +1,158 @@
+import React, { useEffect, useState } from "react";
+import { Bell, Check, Globe, Menu, X } from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
+import { apiFetch } from "../../lib/api";
+
+export interface NavTab {
+  id: string;
+  label: string;
+  labelTa?: string;
+  icon: React.ReactNode;
+}
+
+interface DashboardShellProps {
+  roleTitle: string;
+  welcomeHeading: string;
+  welcomeSubtext: string;
+  tabs: NavTab[];
+  activeTab: string;
+  onTabChange: (id: string) => void;
+  children: React.ReactNode;
+}
+
+export const DashboardShell: React.FC<DashboardShellProps> = ({
+  roleTitle,
+  welcomeHeading,
+  welcomeSubtext,
+  tabs,
+  activeTab,
+  onTabChange,
+  children,
+}) => {
+  const { user, lang, setLang } = useAuth();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState<any[]>([]);
+
+  const loadNotifs = () => {
+    apiFetch<any[]>("/api/notifications").then(setNotifications).catch(() => {});
+  };
+
+  useEffect(() => {
+    loadNotifs();
+  }, [activeTab]);
+
+  const unread = notifications.filter((n) => !n.is_read).length;
+
+  const markAllRead = async () => {
+    await apiFetch("/api/notifications/mark-all-read", { method: "POST" });
+    loadNotifs();
+  };
+
+  return (
+    <div className="min-h-screen bg-ivory pt-20 flex">
+      {/* Sidebar */}
+      <aside
+        className={`fixed lg:sticky top-20 left-0 z-30 h-[calc(100vh-5rem)] w-72 bg-cream border-r border-sand flex flex-col justify-between transition-transform duration-200 ${
+          sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+        }`}
+      >
+        <div className="p-4 overflow-y-auto space-y-1">
+          <div className="px-3 py-2 mb-2 rounded-2xl bg-espresso text-ivory">
+            <div className="text-[10px] font-bold uppercase tracking-widest text-gold">{roleTitle}</div>
+            <div className="font-serif font-bold text-base truncate mt-0.5">{user?.full_name}</div>
+          </div>
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => {
+                onTabChange(tab.id);
+                setSidebarOpen(false);
+              }}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-left ${
+                activeTab === tab.id
+                  ? "bg-terracotta text-white shadow-sm"
+                  : "text-espresso hover:bg-ivory"
+              }`}
+            >
+              <span className="shrink-0">{tab.icon}</span>
+              <span className="truncate">{lang === "ta" && tab.labelTa ? tab.labelTa : tab.label}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="p-4 border-t border-sand text-xs text-walnut space-y-2">
+          <button
+            onClick={() => setLang(lang === "en" ? "ta" : "en")}
+            className="w-full py-2 px-3 rounded-xl bg-ivory border border-sand font-semibold flex items-center justify-center gap-2 hover:border-terracotta"
+          >
+            <Globe className="w-3.5 h-3.5 text-terracotta" />
+            {lang === "en" ? "Switch to தமிழ்" : "Switch to English"}
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 min-w-0 px-4 sm:px-8 py-6 pb-16">
+        <div className="max-w-6xl mx-auto space-y-6">
+          {/* Header Banner */}
+          <div className="bg-white rounded-3xl border border-sand p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <button
+                onClick={() => setSidebarOpen(!sidebarOpen)}
+                className="lg:hidden p-2 rounded-xl border border-sand bg-ivory"
+                aria-label="Toggle studio menu"
+              >
+                {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              </button>
+              <div>
+                <h1 className="font-serif text-2xl sm:text-3xl font-bold text-espresso">{welcomeHeading}</h1>
+                <p className="text-sm text-walnut mt-1">{welcomeSubtext}</p>
+              </div>
+            </div>
+
+            <div className="relative flex items-center gap-2">
+              <button
+                onClick={() => setNotifOpen(!notifOpen)}
+                className="relative px-4 py-2 rounded-full bg-cream border border-sand text-sm font-semibold text-espresso hover:border-terracotta inline-flex items-center gap-2"
+              >
+                <Bell className="w-4 h-4 text-terracotta" />
+                Alerts
+                {unread > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-terracotta text-white text-[11px] font-bold">
+                    {unread}
+                  </span>
+                )}
+              </button>
+
+              {notifOpen && (
+                <div className="absolute right-0 top-12 w-80 sm:w-96 bg-white rounded-2xl border border-sand shadow-2xl z-40 p-4 space-y-3">
+                  <div className="flex items-center justify-between border-b border-sand pb-2">
+                    <span className="font-serif font-bold text-espresso">Notifications</span>
+                    <button onClick={markAllRead} className="text-xs font-semibold text-terracotta inline-flex items-center gap-1">
+                      <Check className="w-3.5 h-3.5" /> Mark all read
+                    </button>
+                  </div>
+                  <div className="max-h-72 overflow-y-auto space-y-2">
+                    {notifications.length === 0 ? (
+                      <p className="text-xs text-walnut py-4 text-center">No notifications yet.</p>
+                    ) : (
+                      notifications.map((n) => (
+                        <div key={n.id} className={`p-3 rounded-xl border text-xs ${n.is_read ? "bg-ivory/50 border-sand/60" : "bg-cream border-gold"}`}>
+                          <div className="font-bold text-espresso">{lang === "ta" && n.title_ta ? n.title_ta : n.title_en}</div>
+                          <div className="text-walnut mt-1">{lang === "ta" && n.body_ta ? n.body_ta : n.body_en}</div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {children}
+        </div>
+      </main>
+    </div>
+  );
+};

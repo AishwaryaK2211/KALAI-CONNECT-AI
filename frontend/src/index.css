@@ -1,0 +1,51 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #F6F0E5;
+    color: #35241D;
+  }
+
+  body {
+    font-family: "DM Sans", "Inter", "Noto Sans Tamil", system-ui, sans-serif;
+    background-color: #F6F0E5;
+    color: #35241D;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: "Playfair Display", "Cormorant Garamond", Georgia, serif;
+  }
+}
+
+.heritage-paper-texture {
+  background-image:
+    radial-gradient(rgba(196, 154, 86, 0.08) 1px, transparent 0),
+    radial-gradient(rgba(90, 61, 43, 0.04) 1px, transparent 0);
+  background-size: 28px 28px;
+  background-position: 0 0, 14px 14px;
+}
+
+.kolam-border {
+  border-image: repeating-linear-gradient(
+    90deg,
+    #C49A56 0px,
+    #C49A56 10px,
+    transparent 10px,
+    transparent 16px,
+    #B85C38 16px,
+    #B85C38 22px,
+    transparent 22px,
+    transparent 28px
+  ) 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
