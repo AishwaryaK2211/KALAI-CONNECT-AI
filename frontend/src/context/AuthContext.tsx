@@ -1,8 +1,9 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { apiFetch, clearStoredTokens, getStoredToken, setStoredTokens } from "../lib/api";
+import { AppLanguage, SUPPORTED_LANGUAGES, translateKey } from "../i18n/translations";
 
 export type UserRole = "artisan" | "buyer" | "cooperative" | "admin";
-export type AppLanguage = "en" | "ta";
+export type { AppLanguage };
 
 export interface AuthUser {
   id: number;
@@ -10,8 +11,7 @@ export interface AuthUser {
   full_name: string;
   role: UserRole;
   phone?: string;
-  preferred_language: AppLanguage;
-  is_demo?: boolean;
+  preferred_language: string;
   artisan_profile?: any;
   buyer_profile?: any;
   cooperative_profile?: any;
@@ -26,17 +26,20 @@ interface AuthContextValue {
   register: (payload: Record<string, any>) => Promise<AuthUser>;
   logout: () => void;
   refreshMe: () => Promise<void>;
-  t: (en: string, ta: string) => string;
+  t: (en: string, taOrKey?: string) => string;
+  tk: (key: string, fallback?: string) => string;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+const VALID_CODES = new Set(SUPPORTED_LANGUAGES.map((l) => l.code));
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [lang, setLangState] = useState<AppLanguage>(() => {
-    const saved = localStorage.getItem("kalai_lang");
-    return saved === "ta" ? "ta" : "en";
+    const saved = localStorage.getItem("kalai_lang") as AppLanguage;
+    return VALID_CODES.has(saved) ? saved : "en";
   });
 
   const refreshMe = async () => {
@@ -49,8 +52,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const me = await apiFetch<AuthUser>("/api/auth/me");
       setUser(me);
-      if (me.preferred_language === "ta" || me.preferred_language === "en") {
-        setLangState(me.preferred_language);
+      const saved = localStorage.getItem("kalai_lang") as AppLanguage;
+      if (!saved && VALID_CODES.has(me.preferred_language as AppLanguage)) {
+        setLangState(me.preferred_language as AppLanguage);
       }
     } catch {
       clearStoredTokens();
@@ -67,14 +71,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const setLang = async (next: AppLanguage) => {
     setLangState(next);
     localStorage.setItem("kalai_lang", next);
-    if (getStoredToken()) {
+    const meta = SUPPORTED_LANGUAGES.find((l) => l.code === next);
+    if (getStoredToken() && meta) {
       try {
         await apiFetch("/api/auth/language", {
           method: "PATCH",
-          body: JSON.stringify({ preferred_language: next }),
+          body: JSON.stringify({ preferred_language: meta.backendSyncCode }),
         });
       } catch {
-        // ignore if offline
+        // ignore network errors
       }
     }
   };
@@ -89,18 +94,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     );
     setStoredTokens(res.access_token, res.refresh_token);
     setUser(res.user);
-    if (res.user.preferred_language) {
-      setLangState(res.user.preferred_language);
-    }
     return res.user;
   };
 
   const register = async (payload: Record<string, any>) => {
+    const meta = SUPPORTED_LANGUAGES.find((l) => l.code === lang);
     const res = await apiFetch<{ access_token: string; refresh_token: string; user: AuthUser }>(
       "/api/auth/register",
       {
         method: "POST",
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          ...payload,
+          preferred_language: meta?.backendSyncCode || "en",
+        }),
       }
     );
     setStoredTokens(res.access_token, res.refresh_token);
@@ -113,10 +119,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
   };
 
-  const t = (en: string, ta: string) => (lang === "ta" ? ta : en);
+  const t = (en: string, ta?: string) => (lang === "ta" && ta ? ta : en);
+  const tk = (key: string, fallback?: string) => translateKey(lang, key, fallback);
 
   return (
-    <AuthContext.Provider value={{ user, loading, lang, setLang, login, register, logout, refreshMe, t }}>
+    <AuthContext.Provider value={{ user, loading, lang, setLang, login, register, logout, refreshMe, t, tk }}>
       {children}
     </AuthContext.Provider>
   );

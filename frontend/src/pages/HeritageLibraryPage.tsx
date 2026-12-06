@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { BookOpen, Download, Lock, Search, Sparkles } from "lucide-react";
+import { Link } from "react-router-dom";
+import { BookOpen, Download, Lock, Search } from "lucide-react";
 import { Footer } from "../components/common/Footer";
-import { HeritageNarratorDoodle } from "../components/illustrations/ArtisanDoodles";
+import { HERITAGE_PAINTINGS_GALLERY, resolveArtisanPortrait } from "../config/craftMedia";
 import { apiFetch } from "../lib/api";
 
 export const HeritageLibraryPage: React.FC = () => {
@@ -22,8 +23,12 @@ export const HeritageLibraryPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-ivory pt-24">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
-        <div className="bg-espresso text-ivory rounded-3xl p-8 mb-10 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 space-y-10">
+        <div className="text-xs font-semibold text-walnut">
+          <Link to="/" className="hover:text-terracotta">Home</Link> / Living Heritage Archive
+        </div>
+
+        <div className="bg-espresso text-ivory rounded-3xl p-8 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
           <div className="md:col-span-8 space-y-3">
             <span className="text-xs font-bold tracking-[0.2em] uppercase text-gold">
               Living Heritage Archive · Digital Craft Memory
@@ -32,16 +37,18 @@ export const HeritageLibraryPage: React.FC = () => {
               “Preserving the Hands, Voices and Knowledge Behind Every Craft.”
             </h1>
             <p className="text-sm text-ivory/80 max-w-2xl">
-              Every record below is artisan-reviewed and explicitly shared under Granular Heritage Consent.
-              Oral testimonies are clearly separated from independently verified records.
+              Every record is artisan-reviewed and shared strictly under Granular Heritage Consent. Oral histories are
+              clearly distinguished from independently verified records.
             </p>
           </div>
-          <div className="md:col-span-4 flex justify-center">
-            <HeritageNarratorDoodle className="w-40 h-32 bg-ivory/95 rounded-2xl p-2" />
+          <div className="md:col-span-4 grid grid-cols-3 gap-2">
+            {HERITAGE_PAINTINGS_GALLERY.slice(0, 3).map((g) => (
+              <img key={g.title} src={g.image} alt={g.title} className="w-full h-24 object-cover rounded-xl border border-gold/40" />
+            ))}
           </div>
         </div>
 
-        <div className="flex gap-3 mb-8 max-w-xl">
+        <div className="flex gap-3 max-w-xl">
           <div className="flex-1 relative">
             <Search className="w-4 h-4 text-walnut absolute left-4 top-3.5" />
             <input
@@ -81,24 +88,25 @@ export const HeritageLibraryPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div>
-                  <h2 className="font-serif text-2xl font-bold text-espresso">{r.title_en}</h2>
-                  {r.title_ta && <div className="text-sm font-tamil text-terracotta mt-1">{r.title_ta}</div>}
-                  <div className="text-xs text-walnut mt-1">
-                    Narrated by <strong>{r.artisan_name}</strong> ({r.village})
+                <div className="flex items-center gap-4">
+                  <img
+                    src={resolveArtisanPortrait({ display_name: r.artisan_name })}
+                    alt={r.artisan_name}
+                    className="w-14 h-14 rounded-full object-cover object-top border border-gold shrink-0"
+                  />
+                  <div>
+                    <h2 className="font-serif text-2xl font-bold text-espresso">{r.title_en}</h2>
+                    {r.title_ta && <div className="text-sm font-tamil text-terracotta mt-0.5">{r.title_ta}</div>}
+                    <div className="text-xs text-walnut mt-0.5">
+                      Narrated by <strong>{r.artisan_name}</strong> ({r.village})
+                    </div>
                   </div>
                 </div>
 
                 <div className="space-y-3 text-sm text-espresso/90 leading-relaxed">
-                  {r.personal_journey && (
-                    <p><strong className="text-walnut">Journey:</strong> {r.personal_journey}</p>
-                  )}
-                  {r.family_lineage && (
-                    <p><strong className="text-walnut">Lineage:</strong> {r.family_lineage}</p>
-                  )}
-                  {r.traditional_techniques && (
-                    <p><strong className="text-walnut">Craft DNA Technique:</strong> {r.traditional_techniques}</p>
-                  )}
+                  {r.personal_journey && <p><strong className="text-walnut">Journey:</strong> {r.personal_journey}</p>}
+                  {r.family_lineage && <p><strong className="text-walnut">Lineage:</strong> {r.family_lineage}</p>}
+                  {r.traditional_techniques && <p><strong className="text-walnut">Craft Technique:</strong> {r.traditional_techniques}</p>}
                   {r.advice_for_youth && (
                     <blockquote className="p-3 rounded-2xl bg-ivory border-l-4 border-gold italic text-walnut">
                       “{r.advice_for_youth}”

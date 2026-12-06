@@ -52,15 +52,9 @@ export const PromiseConfidenceBadge: React.FC<{
     <div className="space-y-1">
       <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${styles[level] || styles.MEDIUM}`}>
         {level === "LOW" ? <AlertTriangle className="w-3.5 h-3.5 text-terracotta" /> : <CheckCircle2 className="w-3.5 h-3.5 text-olive" />}
-        Promise Confidence: {level}{score !== undefined ? ` (${score}/100)` : ""}
+        Delivery Confidence: {level}{score !== undefined ? ` (${score}/100)` : ""}
       </span>
       {explanation && <p className="text-xs text-walnut leading-snug">{explanation}</p>}
     </div>
   );
 };
-
-export const DemoBadge: React.FC = () => (
-  <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-cream text-walnut border border-sand">
-    Demo Data
-  </span>
-);

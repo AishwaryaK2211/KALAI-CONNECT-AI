@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Award, CheckCircle2, MapPin, Package } from "lucide-react";
-import { DemoBadge } from "../components/common/Badges";
 import { Footer } from "../components/common/Footer";
+import { resolveArtisanPortrait } from "../config/craftMedia";
+import { useAuth } from "../context/AuthContext";
 import { apiFetch } from "../lib/api";
 
 export const ArtisansPage: React.FC = () => {
+  const { tk } = useAuth();
   const [artisans, setArtisans] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -19,29 +21,34 @@ export const ArtisansPage: React.FC = () => {
     <div className="min-h-screen bg-ivory pt-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
         <div className="mb-10">
+          <div className="text-xs font-semibold text-walnut mb-1">
+            <Link to="/" className="hover:text-terracotta">{tk("nav.home")}</Link> / {tk("nav.artisans")}
+          </div>
           <span className="text-xs font-bold uppercase tracking-widest text-terracotta">Living Makers Directory</span>
           <h1 className="font-serif text-4xl font-bold text-espresso mt-1">Meet the Artisans Behind Every Piece</h1>
           <p className="text-walnut mt-2 max-w-2xl">
-            Every artisan declares their craft lineage, weekly production capacity, and fair minimum wage — staying in control of every commitment.
+            Every artisan declares their craft lineage, weekly production capacity, and fair minimum wage — staying in full control of every commitment.
           </p>
         </div>
 
         {loading ? (
-          <div className="py-16 text-center text-walnut">Loading artisan profiles...</div>
+          <div className="py-16 text-center text-walnut">{tk("common.loading")}</div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
             {artisans.map((a) => (
               <div key={a.id} className="bg-white rounded-3xl border border-sand overflow-hidden shadow-sm hover:shadow-heritage transition-all flex flex-col">
-                <div className="h-52 bg-cream relative overflow-hidden">
-                  {a.avatar_url ? (
-                    <img src={a.avatar_url} alt={a.display_name} className="w-full h-full object-cover" />
-                  ) : null}
+                <div className="aspect-[4/3] bg-cream relative overflow-hidden">
+                  <img
+                    src={resolveArtisanPortrait(a)}
+                    alt={`${a.display_name} — ${a.primary_craft}`}
+                    loading="lazy"
+                    className="w-full h-full object-cover object-top"
+                  />
                   {a.verification_status === "verified" && (
-                    <span className="absolute top-3 left-3 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-sage text-espresso text-xs font-bold border border-olive">
+                    <span className="absolute top-3 left-3 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-sage/95 text-espresso text-xs font-bold border border-olive">
                       <CheckCircle2 className="w-3.5 h-3.5 text-olive" /> Verified Maker
                     </span>
                   )}
-                  {a.is_demo && <div className="absolute top-3 right-3"><DemoBadge /></div>}
                 </div>
 
                 <div className="p-6 flex-1 flex flex-col justify-between space-y-4">

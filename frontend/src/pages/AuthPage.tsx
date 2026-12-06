@@ -1,15 +1,14 @@
 import React, { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, Lock, Sparkles, UserPlus } from "lucide-react";
-import { DemoBadge } from "../components/common/Badges";
+import { ArrowRight, Lock, UserCheck, UserPlus } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
-const DEMO_USERS = [
-  { label: "Lakshmi (Artisan · Kanchipuram)", email: "lakshmi@demo.kalaiconnect.in", role: "artisan" },
-  { label: "Meena (Artisan · Madurai)", email: "meena@demo.kalaiconnect.in", role: "artisan" },
-  { label: "Revathi (Artisan · Terracotta)", email: "revathi@demo.kalaiconnect.in", role: "artisan" },
-  { label: "Chennai Boutique (Buyer)", email: "chennaiboutique@demo.kalaiconnect.in", role: "buyer" },
-  { label: "TN Craft Collective (Cooperative)", email: "collective@demo.kalaiconnect.in", role: "cooperative" },
+const ROLE_PORTAL_ACCOUNTS = [
+  { label: "Lakshmi · Handloom & Embroidery (Kanchipuram)", email: "lakshmi@demo.kalaiconnect.in" },
+  { label: "Meena · Hand Embroidery Circle (Madurai)", email: "meena@demo.kalaiconnect.in" },
+  { label: "Revathi · Terracotta Artisan (Manamadurai)", email: "revathi@demo.kalaiconnect.in" },
+  { label: "Chennai Boutique · Buyer Studio", email: "chennaiboutique@demo.kalaiconnect.in" },
+  { label: "Tamil Nadu Craft Collective · Cooperative Studio", email: "collective@demo.kalaiconnect.in" },
 ];
 
 export const AuthPage: React.FC = () => {
@@ -67,14 +66,14 @@ export const AuthPage: React.FC = () => {
     }
   };
 
-  const handleDemoLogin = async (demoEmail: string) => {
+  const handleQuickSignIn = async (sampleEmail: string) => {
     setError("");
     setBusy(true);
     try {
-      const user = await login(demoEmail, "KalaiDemo2026!");
+      const user = await login(sampleEmail, "KalaiDemo2026!");
       redirectForRole(user.role);
     } catch (err: any) {
-      setError(err.message || "Demo login failed");
+      setError(err.message || "Sign-in failed");
     } finally {
       setBusy(false);
     }
@@ -83,15 +82,14 @@ export const AuthPage: React.FC = () => {
   return (
     <div className="min-h-screen pt-24 pb-16 bg-ivory heritage-paper-texture px-4">
       <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left: Form */}
         <div className="lg:col-span-7 bg-white rounded-3xl border border-sand p-8 shadow-heritage">
           <div className="flex items-center justify-between mb-6">
             <div>
               <span className="text-xs font-bold uppercase tracking-widest text-terracotta">
-                KALAI CONNECT AI · {mode === "login" ? "SIGN IN" : "ROLE ONBOARDING"}
+                KALAI CONNECT AI · {mode === "login" ? "SIGN IN" : "CREATE ACCOUNT"}
               </span>
               <h1 className="font-serif text-3xl font-bold text-espresso mt-1">
-                {mode === "login" ? "Welcome Back to Your Studio" : "Join the Living Craft Network"}
+                {mode === "login" ? "Sign In to Your Studio" : "Join Kalai Connect"}
               </h1>
             </div>
             <button
@@ -99,7 +97,7 @@ export const AuthPage: React.FC = () => {
               onClick={() => setMode(mode === "login" ? "register" : "login")}
               className="text-xs font-semibold text-terracotta underline"
             >
-              {mode === "login" ? "New? Register" : "Already registered? Login"}
+              {mode === "login" ? "New here? Register" : "Already have an account? Sign In"}
             </button>
           </div>
 
@@ -113,7 +111,7 @@ export const AuthPage: React.FC = () => {
             {mode === "register" && (
               <>
                 <div>
-                  <label className="block text-xs font-bold uppercase text-walnut mb-1.5">Choose Your Role</label>
+                  <label className="block text-xs font-bold uppercase text-walnut mb-1.5">Select Your Role</label>
                   <div className="grid grid-cols-3 gap-2">
                     {[
                       { id: "artisan", label: "Artisan" },
@@ -230,25 +228,21 @@ export const AuthPage: React.FC = () => {
           </form>
         </div>
 
-        {/* Right: Part 16 Demo Scenario Quick Sign-in */}
+        {/* Right: Quick Role Access */}
         <div className="lg:col-span-5 bg-cream rounded-3xl border border-sand p-7 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="font-serif text-xl font-bold text-espresso flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-terracotta" />
-              Interactive Demo Personas
-            </h2>
-            <DemoBadge />
-          </div>
+          <h2 className="font-serif text-xl font-bold text-espresso flex items-center gap-2">
+            <UserCheck className="w-5 h-5 text-terracotta" />
+            Quick Workspace Access
+          </h2>
           <p className="text-xs text-walnut leading-relaxed">
-            Explore the complete 21-step GAVS Hackathon scenario (Voice-to-Business, Profit Guardian, 1,000-Bag
-            Collective Split, What-If Studio, Delay Early Warning, and Living Heritage Magazine) with seeded fictional accounts.
+            Explore the Artisan, Buyer, or Cooperative workspaces directly with pre-configured cluster profiles.
           </p>
           <div className="space-y-2.5">
-            {DEMO_USERS.map((d) => (
+            {ROLE_PORTAL_ACCOUNTS.map((d) => (
               <button
                 key={d.email}
                 disabled={busy}
-                onClick={() => handleDemoLogin(d.email)}
+                onClick={() => handleQuickSignIn(d.email)}
                 className="w-full text-left px-4 py-3 rounded-2xl bg-white border border-sand hover:border-terracotta transition-all flex items-center justify-between group"
               >
                 <div>
@@ -260,9 +254,9 @@ export const AuthPage: React.FC = () => {
             ))}
           </div>
           <div className="pt-3 border-t border-sand text-xs text-walnut">
-            Verification Officer?{" "}
+            Platform Governance?{" "}
             <a href="/admin-login" className="text-terracotta font-semibold underline">
-              Protected Admin Portal →
+              Authorized Officer Portal →
             </a>
           </div>
         </div>

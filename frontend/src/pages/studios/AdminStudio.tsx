@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Activity, AlertCircle, BarChart3, CheckCircle2, FileSearch, Shield, Users } from "lucide-react";
+import { Activity, AlertCircle, BarChart3, CheckCircle2, FileSearch, Users } from "lucide-react";
 import { DashboardShell, NavTab } from "../../components/common/DashboardShell";
 import { apiFetch } from "../../lib/api";
 
@@ -52,9 +52,9 @@ export const AdminStudio: React.FC = () => {
 
   return (
     <DashboardShell
-      roleTitle="Protected Admin Workspace"
+      roleTitle="Governance Workspace"
       welcomeHeading="Platform Governance & Verification Officer"
-      welcomeSubtext="Real-time PostgreSQL/SQLAlchemy metrics, private artisan verification review, claim-level evidence oversight, and tamper-evident audit logs."
+      welcomeSubtext="Live database metrics, artisan verification review, claim-level evidence oversight, and tamper-evident audit logs."
       tabs={tabs}
       activeTab={tab}
       onTabChange={setTab}
@@ -63,10 +63,6 @@ export const AdminStudio: React.FC = () => {
 
       {tab === "overview" && (
         <div className="space-y-6">
-          <div className="p-3 rounded-2xl bg-cream border border-gold text-xs text-walnut">
-            <strong>Data Transparency:</strong> {analytics?.demo_data_notice || "Loading live database metrics..."}
-          </div>
-
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
             {[
               { k: "Registered Artisans", v: metrics.registered_artisans },
@@ -100,7 +96,7 @@ export const AdminStudio: React.FC = () => {
               ))}
             </div>
             <div className="bg-white rounded-3xl border border-sand p-6 space-y-3">
-              <h3 className="font-serif text-xl font-bold text-espresso">Integration Readiness (Honest Runtime Status)</h3>
+              <h3 className="font-serif text-xl font-bold text-espresso">System Integration Status</h3>
               {Object.entries(analytics?.integrations || {}).map(([name, info]: [string, any]) => (
                 <div key={name} className="flex justify-between items-center text-xs p-2.5 rounded-xl bg-ivory border border-sand">
                   <span className="font-bold uppercase text-espresso">{name.replace("_", " ")}</span>
@@ -123,7 +119,7 @@ export const AdminStudio: React.FC = () => {
                 <div className="font-bold text-sm text-espresso">{v.artisan_name} ({v.village}) — {v.primary_craft}</div>
                 <div className="text-walnut">Document: <strong>{v.document_type}</strong> · {v.notes}</div>
                 <a href={v.document_url} target="_blank" rel="noreferrer" className="text-terracotta font-semibold underline inline-flex items-center gap-1">
-                  <FileSearch className="w-3.5 h-3.5" /> Inspect Private Evidence File
+                  <FileSearch className="w-3.5 h-3.5" /> Inspect Evidence File
                 </a>
               </div>
               <div className="flex items-center gap-2">
@@ -171,8 +167,7 @@ export const AdminStudio: React.FC = () => {
                 <th className="py-2">Name</th>
                 <th>Email</th>
                 <th>Role</th>
-                <th>Lang</th>
-                <th>Demo</th>
+                <th>Language</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-sand/60">
@@ -182,7 +177,6 @@ export const AdminStudio: React.FC = () => {
                   <td>{u.email}</td>
                   <td className="uppercase font-bold text-terracotta">{u.role}</td>
                   <td>{u.preferred_language}</td>
-                  <td>{u.is_demo ? "Yes" : "No"}</td>
                 </tr>
               ))}
             </tbody>

@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { CheckCircle2, Lock, MapPin, QrCode, ShieldCheck } from "lucide-react";
 import { EvidenceBadge } from "../components/common/Badges";
 import { Footer } from "../components/common/Footer";
+import { resolveArtisanPortrait, resolveProductImage } from "../config/craftMedia";
 import { apiFetch } from "../lib/api";
 
 export const CraftPassportPage: React.FC = () => {
@@ -35,15 +36,26 @@ export const CraftPassportPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-ivory pt-24">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 space-y-8">
+        <div className="text-xs font-semibold text-walnut">
+          <Link to="/marketplace" className="hover:text-terracotta">Marketplace</Link> / Craft Passport / {data.passport_code}
+        </div>
+
         {/* Header Card */}
         <div className="bg-espresso text-ivory rounded-3xl p-8 border-2 border-gold/50 shadow-2xl grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
           <div className="md:col-span-8 space-y-3">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gold/20 border border-gold/40 text-gold text-xs font-bold tracking-wider uppercase">
-              <QrCode className="w-3.5 h-3.5" /> Public Craft Passport · {data.passport_code}
+              <QrCode className="w-3.5 h-3.5" /> Craft Passport · {data.passport_code}
             </div>
             <h1 className="font-serif text-3xl sm:text-4xl font-bold">{data.product?.title_en}</h1>
             {data.product?.title_ta && <div className="text-gold font-tamil text-lg">{data.product.title_ta}</div>}
-            <div className="flex flex-wrap gap-4 text-sm text-ivory/85 pt-2">
+            <div className="flex flex-wrap items-center gap-4 text-sm text-ivory/85 pt-2">
+              {data.artisan && (
+                <img
+                  src={resolveArtisanPortrait(data.artisan)}
+                  alt={data.artisan.display_name}
+                  className="w-10 h-10 rounded-full object-cover object-top border border-gold"
+                />
+              )}
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-gold" /> Maker: <strong>{data.artisan?.display_name}</strong>
               </span>
@@ -61,30 +73,37 @@ export const CraftPassportPage: React.FC = () => {
               <img src={data.qr_svg_path} alt={`QR for ${data.passport_code}`} className="w-36 h-36" />
             ) : null}
             <div className="text-[11px] font-bold tracking-wider uppercase text-walnut mt-1">
-              Scan to Verify Origin
+              Scan to Verify Provenance
             </div>
           </div>
         </div>
 
-        {/* Declared vs Observed Separation */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Product Photo + Declared vs Observed */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="bg-white rounded-3xl border border-sand overflow-hidden">
+            <img
+              src={resolveProductImage(data.product)}
+              alt={data.product?.title_en}
+              className="w-full h-full min-h-[220px] object-cover"
+            />
+          </div>
           <div className="bg-white rounded-3xl border border-sand p-6 space-y-3">
             <h2 className="font-serif text-xl font-bold text-espresso">Declared by Artisan</h2>
             <p className="text-xs text-walnut">
-              Information directly spoken or entered by the maker. Kept strictly distinct from AI observations.
+              Information directly spoken or entered by the maker, kept distinct from AI visual observations.
             </p>
             <div className="p-4 rounded-2xl bg-ivory border border-sand text-sm space-y-2">
               <div><strong>Craft Technique:</strong> {data.product?.craft_technique}</div>
               <div><strong>Materials Declared:</strong> {(data.product?.materials_declared || []).join(", ")}</div>
               <div><strong>Story:</strong> {data.public_story_en}</div>
-              {data.public_story_ta && <div className="font-tamil text-walnut">{data.public_story_ta}</div>}
+              {data.public_story_ta && <div className="font-tamil text-walnut text-xs">{data.public_story_ta}</div>}
             </div>
           </div>
 
           <div className="bg-white rounded-3xl border border-sand p-6 space-y-3">
-            <h2 className="font-serif text-xl font-bold text-espresso">AI Visual Observation (Unverified)</h2>
+            <h2 className="font-serif text-xl font-bold text-espresso">AI Visual Observation</h2>
             <p className="text-xs text-walnut">
-              What the multimodal AI observed in uploaded photographs — never presented as physical certification.
+              Observations noted from uploaded photographs — never presented as physical certification.
             </p>
             <div className="p-4 rounded-2xl bg-amber-50/70 border border-gold/50 text-sm space-y-2">
               {(data.product?.ai_observed_summary?.notes || ["No visual observation attached."]).map((n: string, i: number) => (
@@ -92,8 +111,8 @@ export const CraftPassportPage: React.FC = () => {
               ))}
             </div>
             <div className="flex items-center gap-2 text-xs text-walnut pt-1">
-              <Lock className="w-3.5 h-3.5 text-terracotta" />
-              Private artisan identity documents are never exposed on public Craft Passports.
+              <Lock className="w-3.5 h-3.5 text-terracotta shrink-0" />
+              Private identity documents are never exposed publicly.
             </div>
           </div>
         </div>

@@ -4,7 +4,7 @@ import { ShieldCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 export const AdminLoginPage: React.FC = () => {
-  const [email, setEmail] = useState("officer@kalaiconnect.in");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -18,12 +18,12 @@ export const AdminLoginPage: React.FC = () => {
     try {
       const user = await login(email, password);
       if (user.role !== "admin") {
-        setError("This portal is restricted to authorized Platform Verification Officers.");
+        setError("This portal is restricted to authorized Verification Officers.");
         return;
       }
       navigate("/admin");
     } catch (err: any) {
-      setError(err.message || "Admin login failed");
+      setError(err.message || "Authentication failed");
     } finally {
       setBusy(false);
     }
@@ -38,11 +38,11 @@ export const AdminLoginPage: React.FC = () => {
           </div>
           <div>
             <div className="text-[11px] font-bold uppercase tracking-widest text-terracotta">Protected Governance</div>
-            <h1 className="font-serif text-2xl font-bold">Admin Verification Portal</h1>
+            <h1 className="font-serif text-2xl font-bold">Verification Officer Portal</h1>
           </div>
         </div>
         <p className="text-xs text-walnut mb-5">
-          Public registration is disabled for administrator accounts. Sign in with authorized Verification Officer credentials.
+          Authorized governance access only. Public administrator registration is disabled.
         </p>
 
         {error && <div className="mb-4 p-3 rounded-xl bg-red-50 border border-terracotta text-xs text-red-900">{error}</div>}
@@ -55,6 +55,7 @@ export const AdminLoginPage: React.FC = () => {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              placeholder="officer@kalaiconnect.in"
               className="w-full px-4 py-2.5 rounded-xl border border-sand bg-white"
             />
           </div>
@@ -74,12 +75,9 @@ export const AdminLoginPage: React.FC = () => {
             disabled={busy}
             className="w-full py-3 rounded-full bg-espresso text-gold font-bold hover:bg-terracotta hover:text-white transition-colors"
           >
-            {busy ? "Verifying..." : "Authenticate & Open Admin Workspace"}
+            {busy ? "Verifying..." : "Authenticate & Open Console"}
           </button>
         </form>
-        <div className="mt-4 pt-3 border-t border-sand text-[11px] text-walnut">
-          Seeded Demo Officer Password (for hackathon testing only): <code className="bg-cream px-1.5 py-0.5 rounded">KalaiAdmin!2026#Secure</code>
-        </div>
       </div>
     </div>
   );
