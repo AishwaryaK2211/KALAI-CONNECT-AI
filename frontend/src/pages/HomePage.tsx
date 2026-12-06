@@ -31,6 +31,7 @@ import {
   RuralWomenCollabDoodle,
   VoiceListingDoodle,
 } from "../components/illustrations/ArtisanDoodles";
+import { ArtisanDoodleBackdrop } from "../components/illustrations/ArtisanDoodleBackdrop";
 import { EvidenceBadge } from "../components/common/Badges";
 import { Footer } from "../components/common/Footer";
 import { useAuth } from "../context/AuthContext";
@@ -48,9 +49,12 @@ export const HomePage: React.FC = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-ivory text-espresso overflow-x-hidden">
+    <div className="min-h-screen bg-ivory text-espresso overflow-x-hidden relative">
+      {/* Immersive 4-corner hand-drawn artisan doodle backdrop blending with Heritage Ivory */}
+      <ArtisanDoodleBackdrop />
+
       {/* 1. CINEMATIC HERO SECTION */}
-      <section className="relative min-h-[92vh] flex items-center pt-24 pb-16 bg-espresso text-ivory overflow-hidden">
+      <section className="relative z-20 min-h-[92vh] flex items-center pt-24 pb-16 bg-espresso text-ivory overflow-hidden">
         <motion.div
           initial={{ scale: 1.07, opacity: 0.72 }}
           animate={{ scale: 1.0, opacity: 1 }}
@@ -183,7 +187,7 @@ export const HomePage: React.FC = () => {
 
       {/* 2. THREE ROLE ENTRY CARDS */}
       <section id="roles" className="py-20 bg-ivory heritage-paper-texture">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-14">
             <span className="text-xs font-bold tracking-[0.2em] uppercase text-terracotta">
               {tk("roles.eyebrow")}
@@ -298,7 +302,7 @@ export const HomePage: React.FC = () => {
 
       {/* 3. CRAFT CATEGORY SHOWCASE (Real Dataset Photos Mapped Strictly by Craft) */}
       <section className="py-16 bg-cream border-y border-sand">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
             <div>
               <span className="text-xs font-bold tracking-[0.2em] uppercase text-terracotta">Living Craft Traditions</span>
@@ -338,7 +342,7 @@ export const HomePage: React.FC = () => {
 
       {/* 4. MEET THE ARTISANS (Real Human Portraits) */}
       <section className="py-16 bg-ivory">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
             <div>
               <span className="text-xs font-bold tracking-[0.2em] uppercase text-terracotta">Master Craftspeople</span>
@@ -389,7 +393,7 @@ export const HomePage: React.FC = () => {
 
       {/* 5. HOW KALAI CONNECT WORKS (Artisan Doodles + Production & Trust Layer) */}
       <section id="how-it-works" className="py-20 bg-cream border-y border-sand">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl mb-14">
             <span className="text-xs font-bold tracking-[0.2em] uppercase text-terracotta">
               PRODUCTION &amp; TRUST INFRASTRUCTURE
@@ -462,7 +466,7 @@ export const HomePage: React.FC = () => {
 
       {/* 6. FEATURED HANDCRAFTED PRODUCTS */}
       <section className="py-16 bg-ivory">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
             <div>
               <span className="text-xs font-bold tracking-[0.2em] uppercase text-terracotta">Curated Marketplace</span>
@@ -521,7 +525,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 7. LIVING HERITAGE PAINTINGS & ARCHIVE PREVIEW */}
-      <section id="about" className="py-20 bg-espresso text-ivory">
+      <section id="about" className="relative z-20 py-20 bg-espresso text-ivory">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-7 space-y-5">
@@ -574,7 +578,7 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      <Footer />
+      <div className="relative z-20"><Footer /></div>
     </div>
   );
 };
