@@ -56,6 +56,17 @@ The backend container runs `alembic upgrade head` (additive migrations) before s
 
 ---
 
+## Live Deployment
+
+- **Website:** https://kalai-connect-ai.vercel.app (Vercel; `frontend/vercel.json` proxies `/api` and `/uploads` to the backend and serves the SPA)
+- **API:** https://kalai-backend-production.up.railway.app (Railway, Docker from `backend/`, persistent volume at `/data`)
+- **Database:** Supabase Postgres (session pooler, SSL required, Row Level Security on every table)
+
+Production settings live only in Railway service variables and Vercel project variables (template:
+`backend/.env.example`); never in git. Frontend variables: `VITE_API_BASE_URL`, `VITE_MAPS_PUBLIC_KEY`,
+`VITE_SHOW_DEMO_LOGINS=false`. Redeploy the frontend with `npx vercel deploy --prod` from `frontend/`, and the backend
+with `railway up --service kalai-backend` from `backend/` (or connect the GitHub repo in Railway for automatic deploys).
+
 ## Images and Media in Deployment
 
 `backend/uploads/` (runtime files, user uploads) is **not** in git. The imported media is tracked instead in
