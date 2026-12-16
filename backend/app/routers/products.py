@@ -34,7 +34,7 @@ settings = get_settings()
 
 def _serialize_product(db: Session, p: Product, include_costs: bool = False) -> dict:
     artisan = db.query(ArtisanProfile).filter(ArtisanProfile.id == p.artisan_id).first()
-    images = db.query(ProductImage).filter(ProductImage.product_id == p.id).all()
+    images = db.query(ProductImage).filter(ProductImage.product_id == p.id).order_by(ProductImage.is_primary.desc(), ProductImage.id).all()
     evidence = db.query(ProductEvidence).filter(ProductEvidence.product_id == p.id).all()
     passport = db.query(CraftPassport).filter(CraftPassport.product_id == p.id).first()
 
@@ -64,8 +64,9 @@ def _serialize_product(db: Session, p: Product, include_costs: bool = False) -> 
         "tags": p.tags,
         "keywords": p.keywords,
         "selling_price": p.selling_price,
-        "suggested_min_price": p.suggested_min_price,
-        "suggested_max_price": p.suggested_max_price,
+        # Cost-derived price band is private to the artisan (it reveals the break-even cost).
+        "suggested_min_price": p.suggested_min_price if include_costs else None,
+        "suggested_max_price": p.suggested_max_price if include_costs else None,
         "min_order_qty": p.min_order_qty,
         "lead_time_days": p.lead_time_days,
         "is_sample_for_demand": p.is_sample_for_demand,
@@ -416,10 +417,21 @@ def get_public_craft_passport(passport_code: str, db: Session = Depends(get_db))
         raise HTTPException(status_code=404, detail="Craft Passport not found.")
     product = db.query(Product).filter(Product.id == passport.product_id).first()
     artisan = db.query(ArtisanProfile).filter(ArtisanProfile.id == passport.artisan_id).first()
-    images = db.query(ProductImage).filter(ProductImage.product_id == product.id).all() if product else []
+    images = db.query(ProductImage).filter(ProductImage.product_id == product.id).order_by(ProductImage.is_primary.desc(), ProductImage.id).all() if product else []
     evidence = db.query(ProductEvidence).filter(ProductEvidence.product_id == product.id).all() if product else []
 
+    from app.models.upgrade_models import CraftStory, TrustPassport
+
+    tp = db.query(TrustPassport).filter(TrustPassport.artisan_id == passport.artisan_id, TrustPassport.status == "active").first()
+    stories = db.query(CraftStory).filter(CraftStory.artisan_id == passport.artisan_id, CraftStory.status == "published").all()
+    stories.sort(key=lambda st: st.product_id != passport.product_id)  # stories about this product first
+    links = {
+        "trust_passport": {"kalai_artisan_id": tp.kalai_artisan_id, "public_path": f"/trust/{tp.kalai_artisan_id}"} if tp else None,
+        "craft_stories": [{"id": st.id, "title": st.title, "public_path": f"/stories/{st.id}", "about_this_product": st.product_id == passport.product_id}
+                          for st in stories[:5]],
+    }
     return {
+        "identity_links": links,
         "passport_code": passport.passport_code,
         "tamper_hash": passport.tamper_hash,
         "qr_svg_path": passport.qr_svg_path,

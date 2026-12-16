@@ -98,6 +98,20 @@ export const CraftPassportPage: React.FC = () => {
               <div><strong>Story:</strong> {data.public_story_en}</div>
               {data.public_story_ta && <div className="font-tamil text-walnut text-xs">{data.public_story_ta}</div>}
             </div>
+            <div className="flex flex-wrap gap-2 pt-1">
+              {data.identity_links?.trust_passport ? (
+                <Link to={data.identity_links.trust_passport.public_path} className="text-xs px-3 py-1.5 rounded-full bg-green-50 border border-green-200 text-green-900 font-semibold">
+                  ✓ Artisan Trust Passport {data.identity_links.trust_passport.kalai_artisan_id}
+                </Link>
+              ) : (
+                <span className="text-xs px-3 py-1.5 rounded-full bg-ivory border border-sand text-walnut">Artisan Trust Passport not yet issued</span>
+              )}
+              {(data.identity_links?.craft_stories || []).map((st: any) => (
+                <Link key={st.id} to={st.public_path} className="text-xs px-3 py-1.5 rounded-full bg-gold/10 border border-gold/40 text-espresso">
+                  {st.about_this_product ? "Story of this piece: " : "Craft story: "}{st.title}
+                </Link>
+              ))}
+            </div>
           </div>
 
           <div className="bg-white rounded-3xl border border-sand p-6 space-y-3">

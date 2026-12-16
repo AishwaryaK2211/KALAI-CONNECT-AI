@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { apiFetch, clearStoredTokens, getStoredToken, setStoredTokens } from "../lib/api";
+import { ApiError, apiFetch, clearStoredTokens, getStoredToken, setStoredTokens } from "../lib/api";
 import { AppLanguage, SUPPORTED_LANGUAGES, translateKey } from "../i18n/translations";
 
 export type UserRole = "artisan" | "buyer" | "cooperative" | "admin";
@@ -56,8 +56,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!saved && VALID_CODES.has(me.preferred_language as AppLanguage)) {
         setLangState(me.preferred_language as AppLanguage);
       }
-    } catch {
-      clearStoredTokens();
+    } catch (err) {
+      // Only an authentication failure ends the session; a temporarily unreachable server must not log the user out.
+      if (err instanceof ApiError && (err.status === 401 || err.status === 403)) clearStoredTokens();
       setUser(null);
     } finally {
       setLoading(false);
@@ -66,6 +67,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     refreshMe();
+    const onExpired = () => setUser(null);
+    window.addEventListener("kalai:session-expired", onExpired);
+    return () => window.removeEventListener("kalai:session-expired", onExpired);
   }, []);
 
   const setLang = async (next: AppLanguage) => {

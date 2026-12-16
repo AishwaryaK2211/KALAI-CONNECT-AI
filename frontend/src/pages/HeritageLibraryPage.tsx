@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
 import { Link } from "react-router-dom";
 import { BookOpen, Download, Lock, Search } from "lucide-react";
 import { Footer } from "../components/common/Footer";
@@ -9,6 +10,12 @@ export const HeritageLibraryPage: React.FC = () => {
   const [records, setRecords] = useState<any[]>([]);
   const [q, setQ] = useState("");
   const [loading, setLoading] = useState(true);
+  // Opened from a heritage-publication QR code: /heritage/HMAG-...
+  const { publicationCode } = useParams<{ publicationCode?: string }>();
+  const scanned = publicationCode ? records.find((r) => r.publication?.publication_code === publicationCode) : null;
+  useEffect(() => {
+    if (scanned) document.getElementById(`heritage-${scanned.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [scanned?.id]);
 
   const load = () => {
     setLoading(true);
@@ -28,6 +35,14 @@ export const HeritageLibraryPage: React.FC = () => {
           <Link to="/" className="hover:text-terracotta">Home</Link> / Living Heritage Archive
         </div>
 
+        {publicationCode && !loading && (
+          <div role="status" className={`rounded-2xl border p-4 text-sm ${scanned ? "bg-green-50 border-green-300 text-green-900" : "bg-amber-50 border-amber-300 text-amber-900"}`}>
+            {scanned
+              ? <>Verified KALAI heritage publication <strong>{publicationCode}</strong>: “{scanned.title_en}” by {scanned.artisan_name}.</>
+              : <>Publication <strong>{publicationCode}</strong> is not publicly available (it may be private to the artisan, or the code is incorrect).</>}
+          </div>
+        )}
+
         <div className="bg-espresso text-ivory rounded-3xl p-8 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
           <div className="md:col-span-8 space-y-3">
             <span className="text-xs font-bold tracking-[0.2em] uppercase text-gold">
@@ -40,6 +55,9 @@ export const HeritageLibraryPage: React.FC = () => {
               Every record is artisan-reviewed and shared strictly under Granular Heritage Consent. Oral histories are
               clearly distinguished from independently verified records.
             </p>
+            <Link to="/craft-library" className="inline-block text-sm font-semibold text-gold underline underline-offset-4">
+              Browse the Craft Library — craft photos &amp; folk-painting references →
+            </Link>
           </div>
           <div className="md:col-span-4 grid grid-cols-3 gap-2">
             {HERITAGE_PAINTINGS_GALLERY.slice(0, 3).map((g) => (
@@ -73,7 +91,7 @@ export const HeritageLibraryPage: React.FC = () => {
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {records.map((r) => (
-              <article key={r.id} className="bg-white rounded-3xl border border-sand p-7 shadow-sm space-y-4">
+              <article key={r.id} id={`heritage-${r.id}`} className={`bg-white rounded-3xl border p-7 shadow-sm space-y-4 scroll-mt-28 ${scanned?.id === r.id ? "border-gold ring-2 ring-gold" : "border-sand"}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="px-3 py-1 rounded-full bg-cream text-terracotta text-xs font-bold">
                     {r.craft_category}

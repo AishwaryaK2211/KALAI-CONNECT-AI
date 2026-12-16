@@ -1,5 +1,6 @@
 from app.db.session import Base
 from app.models.models import (  # noqa: F401
+    AgentExecutionLog,
     ArtisanCapacity,
     ArtisanProfile,
     AuditLog,
@@ -31,4 +32,19 @@ from app.models.models import (  # noqa: F401
     Quotation,
     User,
     VerificationRequest,
+)
+from app.models.upgrade_models import (  # noqa: F401,E402
+    AllocationNegotiation,
+    ArtisanAchievement,
+    AssistantConversation,
+    AssistantMessage,
+    CancelledOrderRescue,
+    CraftStory,
+    MarketPriceObservation,
+    OrderAcknowledgement,
+    PricingCalculation,
+    TrustPassport,
+    UserLocation,
+    WhatIfSimulation,
+    FolkArtImage,
 )

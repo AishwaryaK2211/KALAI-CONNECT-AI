@@ -1,3 +1,4 @@
+import { SpeakerButton } from "../components/kalai/shared";
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Award, CheckCircle2, MapPin, Package } from "lucide-react";
@@ -54,7 +55,9 @@ export const ArtisansPage: React.FC = () => {
                 <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
                   <div>
                     <div className="flex items-baseline justify-between">
-                      <h2 className="font-serif text-2xl font-bold text-espresso">{a.display_name}</h2>
+                      <h2 className="font-serif text-2xl font-bold text-espresso flex items-center gap-2">{a.display_name}
+                        <SpeakerButton label={`Listen to ${a.display_name}'s introduction`} fetchText={async () => (await apiFetch<any>(`/api/profiles/artisan/${a.id}/intro`)).text} />
+                      </h2>
                       {a.display_name_ta && <span className="text-sm font-tamil text-terracotta">{a.display_name_ta}</span>}
                     </div>
                     <div className="flex items-center gap-1.5 text-xs text-walnut mt-1">

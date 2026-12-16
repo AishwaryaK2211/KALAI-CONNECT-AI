@@ -51,6 +51,7 @@ def calculate_profit_guardian(
     quantity: int = 1,
     estimated_hours: float = 5.0,
     declared_min_hourly_wage: float = 150.0,
+    target_margin_pct: float = 15.0,
 ) -> ProfitAssessment:
     qty = max(1, int(quantity))
     hours = max(0.5, float(estimated_hours))
@@ -61,11 +62,15 @@ def calculate_profit_guardian(
     shp = max(0.0, float(shipping_cost))
 
     direct_unit_cost = round(mat + lab + oth + pkg + shp, 2)
-    # Suggested range: 20% to 45% healthy artisan margin over direct cost + platform fee
+    # Fixed (master upgrade): the minimum is the real sustainable floor (all costs incl. the
+    # artisan's own labour + platform fee). The previous band stacked a hidden 20-45% margin on
+    # top of that, which inflated every suggested price. The upper bound is now a transparent
+    # target margin on selling price (default 15%), and the artisan keeps final authority.
     fee_factor = max(0.0, min(0.25, float(platform_fee_pct)))
+    margin_factor = max(0.0, min(0.6, float(target_margin_pct) / 100.0))
     break_even_selling_price = round(direct_unit_cost / (1.0 - fee_factor), 2)
-    suggested_min_price = round((direct_unit_cost * 1.20) / (1.0 - fee_factor), 2)
-    suggested_max_price = round((direct_unit_cost * 1.45) / (1.0 - fee_factor), 2)
+    suggested_min_price = break_even_selling_price
+    suggested_max_price = round(direct_unit_cost / (1.0 - fee_factor - margin_factor), 2)
 
     offer = float(offered_price) if offered_price is not None else suggested_min_price
     platform_fee_unit = round(offer * fee_factor, 2)

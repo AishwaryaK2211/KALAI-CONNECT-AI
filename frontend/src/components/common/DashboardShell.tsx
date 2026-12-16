@@ -3,6 +3,7 @@ import { Bell, Check, Globe, Menu, X } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { AppLanguage, SUPPORTED_LANGUAGES } from "../../i18n/translations";
 import { apiFetch } from "../../lib/api";
+import kalaiLogo from "../../assets/kalai-logo.jpg";
 
 export interface NavTab {
   id: string;
@@ -53,14 +54,22 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
     <div className="min-h-screen bg-ivory pt-20 flex">
       {/* Sidebar */}
       <aside
-        className={`fixed lg:sticky top-20 left-0 z-30 h-[calc(100vh-5rem)] w-68 bg-cream border-r border-sand flex flex-col justify-between transition-transform duration-200 ${
+        className={`fixed lg:sticky top-20 left-0 z-30 h-[calc(100vh-5rem)] w-72 shrink-0 bg-cream border-r border-sand flex flex-col justify-between transition-transform duration-200 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         }`}
       >
         <div className="p-4 overflow-y-auto space-y-1.5">
-          <div className="px-3.5 py-3 mb-3 rounded-2xl bg-espresso text-ivory">
-            <div className="text-[10px] font-bold uppercase tracking-widest text-gold">{roleTitle}</div>
-            <div className="font-serif font-bold text-base truncate mt-0.5">{user?.full_name}</div>
+          <div className="px-3.5 py-3 mb-3 rounded-2xl bg-espresso text-ivory flex items-center gap-3">
+            <img
+              src={kalaiLogo}
+              alt="KALAI logo"
+              className="w-10 h-10 object-contain rounded-xl bg-[#FCF9F2] p-0.5 border border-gold/40 shrink-0"
+            />
+            <div className="min-w-0">
+              <div className="font-serif font-bold tracking-[0.14em] text-sm text-ivory leading-none">KALAI</div>
+              <div className="text-[10px] font-bold uppercase tracking-widest text-gold mt-1 truncate">{roleTitle}</div>
+              <div className="text-xs text-ivory/85 truncate mt-0.5">{user?.full_name}</div>
+            </div>
           </div>
           {tabs.map((tab) => (
             <button

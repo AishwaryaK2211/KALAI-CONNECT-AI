@@ -10,7 +10,9 @@ class RegisterRequest(BaseModel):
     email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
     password: str = Field(min_length=6, max_length=128)
     full_name: str = Field(min_length=2, max_length=150)
-    role: str = Field(pattern="^(artisan|buyer|cooperative)$")  # Admin registration strictly forbidden publicly
+    # Three primary roles: artisan, buyer, admin. Admin can never self-register. New "cooperative" sign-ups are
+    # closed (existing cooperative accounts keep working and keep their data).
+    role: str = Field(pattern="^(artisan|buyer)$")
     phone: Optional[str] = None
     preferred_language: str = Field(default="en", pattern="^(en|ta)$")
     # Role-specific optional onboarding fields

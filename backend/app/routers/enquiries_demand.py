@@ -4,6 +4,8 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.agents.contracts import AgentRequest
+from app.agents.orchestrator import orchestrator
 from app.core.security import get_current_user, require_roles
 from app.db.session import get_db
 from app.models.models import (
@@ -186,7 +188,16 @@ def respond_to_enquiry(
             link_path="/buyer/enquiries",
         )
     db.commit()
-    return {"id": enq.id, "status": enq.status, "artisan_reply": enq.artisan_reply}
+    result = {"id": enq.id, "status": enq.status, "artisan_reply": enq.artisan_reply}
+    if enq.status == "accepted":
+        from app.routers.rescue_ack import ack_for_enquiry
+
+        try:
+            result["acknowledgement"] = ack_for_enquiry(enq.id, current_user, db)
+        except Exception as exc:  # acceptance stands; the PDF can be regenerated from the endpoint
+            db.rollback()
+            result["acknowledgement_error"] = f"{type(exc).__name__}: {str(exc)[:160]}"
+    return result
 
 
 @router.get("/api/demand-groups")
@@ -213,6 +224,49 @@ def list_demand_groups(current_user: User = Depends(get_current_user), db: Sessi
     ]
 
 
+@router.get("/api/enquiries/{enquiry_id}/negotiation-assist")
+def get_enquiry_negotiation_assist(
+    enquiry_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Run NegotiationAgent + Profit Guardian to prepare fair counter-offer guidance without auto-accepting."""
+    res = orchestrator.run_agent(
+        db,
+        current_user,
+        "negotiation_agent",
+        {"enquiry_id": enquiry_id},
+        task_description=f"Evaluate buyer enquiry #{enquiry_id} and draft negotiation guidance",
+        language_preference=current_user.preferred_language or "ta",
+        workflow_name="NEGOTIATION_ASSIST",
+    )
+    if res.execution_status == "permission_denied":
+        raise HTTPException(status_code=403, detail=res.errors[0] if res.errors else "Permission denied.")
+    if res.execution_status == "failed":
+        raise HTTPException(status_code=404, detail=res.errors[0] if res.errors else "Enquiry not found.")
+    return res.model_dump()
+
+
+@router.get("/api/demand-groups/agent-summary")
+def demand_agent_summary(
+    product_id: int | None = None,
+    craft_category: str = "",
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Aggregate potential demand separately from confirmed orders via DemandAgent."""
+    res = orchestrator.run_agent(
+        db,
+        current_user,
+        "demand_agent",
+        {"product_id": product_id, "craft_category": craft_category},
+        task_description="Inspect potential demand pools separated from confirmed orders",
+        language_preference=current_user.preferred_language or "en",
+        workflow_name="DEMAND_AGGREGATION",
+    )
+    return res.model_dump()
+
+
 @router.get("/api/matching/recommendations")
 def buyer_intent_matching(
     craft_category: str = "",
@@ -222,44 +276,23 @@ def buyer_intent_matching(
     location: str = "",
     db: Session = Depends(get_db),
 ):
-    """Explainable Buyer Intent Matching across artisans & products."""
-    deadline = target_deadline or date.today().replace(day=28)
-    artisans = db.query(ArtisanProfile).all()
-    matches = []
-    for art in artisans:
-        skills_text = " ".join([art.primary_craft] + (art.craft_skills or [])).lower()
-        cat_l = craft_category.lower()
-        skill_score = 45 if (not cat_l or cat_l in skills_text or any(w in skills_text for w in cat_l.split())) else 20
-        conf = compute_promise_confidence(
-            requested_quantity=quantity,
-            weekly_capacity=art.weekly_capacity_units,
-            currently_reserved_units=0,
-            target_deadline=deadline,
-            on_time_rate=art.on_time_completion_rate,
-        )
-        loc_score = 15 if (location and location.lower() in f"{art.village} {art.district} {art.state}".lower()) else 8
-        verif_score = 15 if art.verification_status == "verified" else 5
-        total_score = min(99, skill_score + verif_score + loc_score + int(conf.score * 0.25))
-
-        reasons = [
-            f"Craft fit: {art.primary_craft} ({art.years_experience} yrs exp)",
-            f"Capacity: {art.weekly_capacity_units} units/week ({conf.level} Promise Confidence)",
-            f"Origin: {art.village}, {art.district}",
-        ]
-        if art.verification_status == "verified":
-            reasons.append("Verified artisan identity")
-
-        matches.append({
-            "artisan_id": art.id,
-            "display_name": art.display_name,
-            "village": art.village,
-            "district": art.district,
-            "primary_craft": art.primary_craft,
-            "verification_status": art.verification_status,
-            "weekly_capacity_units": art.weekly_capacity_units,
-            "match_score": total_score,
-            "promise_confidence": conf.to_dict(),
-            "reasons": reasons,
-        })
-    matches.sort(key=lambda m: m["match_score"], reverse=True)
-    return matches
+    """Explainable Buyer Intent Matching powered by MatchingAgent across real artisans & capacity."""
+    public_buyer_ctx = User(id=0, email="public-discovery@kalai.local", password_hash="", full_name="Discovery", role="buyer")
+    resp = orchestrator.registry["matching_agent"].execute(
+        db,
+        public_buyer_ctx,
+        AgentRequest(
+            user_id=0,
+            user_role="buyer",
+            agent_name="matching_agent",
+            task_description="Explainable buyer-to-artisan matching",
+            structured_input={
+                "craft_category": craft_category,
+                "quantity": quantity,
+                "budget_per_unit": budget_per_unit,
+                "target_deadline": target_deadline.isoformat() if target_deadline else None,
+                "location": location,
+            },
+        ),
+    )
+    return resp.structured_output.get("matched_artisans", [])

@@ -84,6 +84,7 @@ def list_verification_queue(current_user: User = Depends(require_roles("admin"))
             "primary_craft": art.primary_craft if art else "",
             "document_type": r.document_type,
             "document_url": r.document_url,  # Exposed ONLY to authenticated admin!
+            "document_view_path": f"/api/trust/admin/document/{r.id}" if r.document_url.startswith("private://") else r.document_url,
             "notes": r.notes,
             "status": r.status,
             "reviewer_notes": r.reviewer_notes,
@@ -109,10 +110,14 @@ def decide_verification(
 
     art = db.query(ArtisanProfile).filter(ArtisanProfile.id == vr.artisan_id).first()
     if art:
+        from app.routers.trust_passport import issue_trust_passport, suspend_trust_passport
+
         if body.status == "approved":
             art.verification_status = "verified"
+            issue_trust_passport(db, art, issued_by=current_user.id, request_id=vr.id)
         elif body.status == "rejected":
             art.verification_status = "rejected"
+            suspend_trust_passport(db, art, current_user.id, "rejected")
         else:
             art.verification_status = "needs_info"
         send_notification(

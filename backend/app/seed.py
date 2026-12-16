@@ -81,12 +81,24 @@ def _stage_demo_images() -> dict[str, str]:
     return mapping
 
 
+def ensure_admin(db: Session) -> None:
+    """Create the platform admin from ADMIN_BOOTSTRAP_* if no admin exists (used when demo data is disabled)."""
+    if db.query(User).filter(User.role == "admin").first():
+        return
+    db.add(User(email=settings.ADMIN_BOOTSTRAP_EMAIL, password_hash=hash_password(settings.ADMIN_BOOTSTRAP_PASSWORD),
+                full_name="Platform Verification Officer", role="admin", preferred_language="en", is_demo=False))
+    db.commit()
+
+
 def seed_demo_data(db: Session) -> None:
+    if not settings.SEED_DEMO_DATA:
+        ensure_admin(db)
+        return
     if db.query(User).filter(User.email == DEMO_ACCOUNTS["lakshmi"]).first():
         return
 
     imgs = _stage_demo_images()
-    demo_pw = hash_password("KalaiDemo2026!")
+    demo_pw = hash_password(settings.DEMO_ACCOUNT_PASSWORD)
     admin_pw = hash_password(settings.ADMIN_BOOTSTRAP_PASSWORD)
     today = date.today()
 

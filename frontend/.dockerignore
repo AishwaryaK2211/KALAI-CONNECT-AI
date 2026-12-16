@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.vite/
+# Local secrets. Public build-time values (VITE_MAPS_PUBLIC_KEY, VITE_SUPABASE_*) are passed as build args instead.
+.env
+.env.local
+.env.*.local

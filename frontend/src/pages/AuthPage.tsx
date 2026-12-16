@@ -2,13 +2,16 @@ import React, { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowRight, Lock, UserCheck, UserPlus } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import kalaiLogo from "../assets/kalai-logo.jpg";
+
+// One-click demo sign-in (fictional accounts). Hide in production builds with VITE_SHOW_DEMO_LOGINS=false.
+const SHOW_DEMO_LOGINS = import.meta.env.VITE_SHOW_DEMO_LOGINS !== "false";
 
 const ROLE_PORTAL_ACCOUNTS = [
   { label: "Lakshmi · Handloom & Embroidery (Kanchipuram)", email: "lakshmi@demo.kalaiconnect.in" },
   { label: "Meena · Hand Embroidery Circle (Madurai)", email: "meena@demo.kalaiconnect.in" },
   { label: "Revathi · Terracotta Artisan (Manamadurai)", email: "revathi@demo.kalaiconnect.in" },
   { label: "Chennai Boutique · Buyer Studio", email: "chennaiboutique@demo.kalaiconnect.in" },
-  { label: "Tamil Nadu Craft Collective · Cooperative Studio", email: "collective@demo.kalaiconnect.in" },
 ];
 
 export const AuthPage: React.FC = () => {
@@ -18,7 +21,7 @@ export const AuthPage: React.FC = () => {
 
   const [mode, setMode] = useState<"login" | "register">(initialMode);
   const [role, setRole] = useState<"artisan" | "buyer" | "cooperative">(
-    ["artisan", "buyer", "cooperative"].includes(initialRole) ? initialRole : "artisan"
+    ["artisan", "buyer"].includes(initialRole) ? initialRole : "artisan"
   );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -83,14 +86,21 @@ export const AuthPage: React.FC = () => {
     <div className="min-h-screen pt-24 pb-16 bg-ivory heritage-paper-texture px-4">
       <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-7 bg-white rounded-3xl border border-sand p-8 shadow-heritage">
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <span className="text-xs font-bold uppercase tracking-widest text-terracotta">
-                KALAI CONNECT AI · {mode === "login" ? "SIGN IN" : "CREATE ACCOUNT"}
-              </span>
-              <h1 className="font-serif text-3xl font-bold text-espresso mt-1">
-                {mode === "login" ? "Sign In to Your Studio" : "Join Kalai Connect"}
-              </h1>
+          <div className="flex items-center justify-between gap-4 mb-6">
+            <div className="flex items-center gap-3.5">
+              <img
+                src={kalaiLogo}
+                alt="KALAI logo"
+                className="w-11 h-11 object-contain rounded-xl bg-[#FCF9F2] p-0.5 border border-gold/40 shadow-sm shrink-0"
+              />
+              <div>
+                <span className="text-xs font-bold uppercase tracking-widest text-terracotta">
+                  KALAI · {mode === "login" ? "SIGN IN" : "CREATE ACCOUNT"}
+                </span>
+                <h1 className="font-serif text-2xl sm:text-3xl font-bold text-espresso mt-0.5">
+                  {mode === "login" ? "Sign In to Your Studio" : "Join KALAI"}
+                </h1>
+              </div>
             </div>
             <button
               type="button"
@@ -116,7 +126,6 @@ export const AuthPage: React.FC = () => {
                     {[
                       { id: "artisan", label: "Artisan" },
                       { id: "buyer", label: "Buyer" },
-                      { id: "cooperative", label: "Cooperative" },
                     ].map((r) => (
                       <button
                         key={r.id}
@@ -234,8 +243,9 @@ export const AuthPage: React.FC = () => {
             <UserCheck className="w-5 h-5 text-terracotta" />
             Quick Workspace Access
           </h2>
+          {SHOW_DEMO_LOGINS && (<>
           <p className="text-xs text-walnut leading-relaxed">
-            Explore the Artisan, Buyer, or Cooperative workspaces directly with pre-configured cluster profiles.
+            Explore the Artisan and Buyer workspaces directly with pre-configured demo profiles.
           </p>
           <div className="space-y-2.5">
             {ROLE_PORTAL_ACCOUNTS.map((d) => (
@@ -253,6 +263,7 @@ export const AuthPage: React.FC = () => {
               </button>
             ))}
           </div>
+          </>)}
           <div className="pt-3 border-t border-sand text-xs text-walnut">
             Platform Governance?{" "}
             <a href="/admin-login" className="text-terracotta font-semibold underline">

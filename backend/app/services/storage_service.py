@@ -9,8 +9,12 @@ from app.core.config import get_settings
 settings = get_settings()
 
 ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
-ALLOWED_DOC_TYPES = {"image/jpeg", "image/png", "image/webp", "application/pdf", "video/mp4", "audio/webm", "audio/mpeg", "audio/wav"}
-ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".pdf", ".mp4", ".webm", ".mp3", ".wav"}
+ALLOWED_DOC_TYPES = {
+    "image/jpeg", "image/png", "image/webp", "application/pdf",
+    "video/mp4", "video/webm", "video/quicktime",  # phone (.mp4/.mov) and in-browser (.webm) recordings
+    "audio/webm", "audio/ogg", "audio/mpeg", "audio/wav", "audio/x-wav", "audio/mp4",
+}
+ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".pdf", ".mp4", ".mov", ".webm", ".ogg", ".mp3", ".wav", ".m4a"}
 
 
 async def save_upload_file(file: UploadFile, subfolder: str = "general", images_only: bool = False) -> dict:
@@ -21,18 +25,21 @@ async def save_upload_file(file: UploadFile, subfolder: str = "general", images_
             detail=f"Unsupported file extension '{ext}'.",
         )
     allowed_mimes = ALLOWED_IMAGE_TYPES if images_only else ALLOWED_DOC_TYPES
-    if file.content_type and file.content_type not in allowed_mimes:
+    base_type = (file.content_type or "").split(";")[0].strip().lower()
+    if base_type and base_type not in allowed_mimes:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Unsupported file content-type '{file.content_type}'.",
         )
 
     content = await file.read()
-    max_bytes = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
+    # Making-process videos for craft stories may be larger; every other folder keeps the standard limit.
+    limit_mb = 50 if subfolder == "stories" and ext in (".mp4", ".mov", ".webm") else settings.MAX_UPLOAD_SIZE_MB
+    max_bytes = limit_mb * 1024 * 1024
     if len(content) > max_bytes:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail=f"File exceeds {settings.MAX_UPLOAD_SIZE_MB} MB limit.",
+            detail=f"File exceeds {limit_mb} MB limit.",
         )
 
     safe_sub = "".join(c for c in subfolder if c.isalnum() or c in ("-", "_")) or "general"

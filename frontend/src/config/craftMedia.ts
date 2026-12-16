@@ -1,5 +1,5 @@
 /**
- * Central, Content-Verified Craft Media Configuration for KALAI CONNECT AI.
+ * Central, Content-Verified Craft Media Configuration for KALAI.
  * Every image here has been visually inspected and mapped strictly by actual visual content
  * (never guessed from filenames or placed in unrelated categories).
  */
@@ -16,6 +16,7 @@ import weaverManPitloom from "../assets/dataset/artisans/weaver_man_pitloom.jpg"
 import potterSunlitWheel from "../assets/dataset/artisans/potter_sunlit_wheel.jpg";
 import potterSeniorWheel from "../assets/dataset/artisans/potter_senior_wheel.jpg";
 import potterWomanPainting from "../assets/dataset/artisans/potter_woman_painting.jpg";
+import metalWomanDhokra from "../assets/dataset/artisans/metal_woman_dhokra.jpg";
 import metalManDhokra from "../assets/dataset/artisans/metal_man_dhokra.jpg";
 
 // Real Craft Products by Category
@@ -185,8 +186,8 @@ export function resolveArtisanPortrait(artisan: any): string {
   if (name.includes("lakshmi")) return weaverWomanLoom;
   if (name.includes("meena")) return womanHandloomShed;
   if (name.includes("revathi")) return potterWomanPainting;
-  if (name.includes("selvi")) return weaverManPitloom;
-  if (name.includes("kavitha")) return potterSunlitWheel;
+  if (name.includes("selvi")) return crimsonHandloomSaree;
+  if (name.includes("kavitha")) return metalWomanDhokra;
 
   if (craft.includes("pottery") || craft.includes("terracotta")) return potterSeniorWheel;
   if (craft.includes("metal") || craft.includes("dhokra")) return metalManDhokra;

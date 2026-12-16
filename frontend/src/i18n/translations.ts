@@ -1,5 +1,5 @@
 /**
- * Scalable Multilingual Architecture for KALAI CONNECT AI.
+ * Scalable Multilingual Architecture for KALAI.
  * Supports 12 prioritized Indian & global languages with clean Unicode typography.
  */
 

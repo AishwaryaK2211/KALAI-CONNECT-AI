@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import { Activity, AlertCircle, BarChart3, CheckCircle2, FileSearch, Users } from "lucide-react";
 import { DashboardShell, NavTab } from "../../components/common/DashboardShell";
 import { apiFetch } from "../../lib/api";
+import { AchievementReviewPanel, MarketPricePanel, openPrivateDocument } from "../../components/kalai/AdminPanels";
+import { Coins } from "lucide-react";
 
 export const AdminStudio: React.FC = () => {
   const [tab, setTab] = useState("overview");
@@ -46,6 +48,7 @@ export const AdminStudio: React.FC = () => {
     { id: "users", label: "User Directory", icon: <Users className="w-4 h-4" /> },
     { id: "disputes", label: "Disputes & Moderation", icon: <AlertCircle className="w-4 h-4" /> },
     { id: "audit", label: "Audit Logs & Config", icon: <Activity className="w-4 h-4" /> },
+    { id: "market", label: "Market Prices", icon: <Coins className="w-4 h-4" /> },
   ];
 
   const metrics = analytics?.metrics || {};
@@ -118,13 +121,17 @@ export const AdminStudio: React.FC = () => {
               <div className="space-y-1 text-xs">
                 <div className="font-bold text-sm text-espresso">{v.artisan_name} ({v.village}) — {v.primary_craft}</div>
                 <div className="text-walnut">Document: <strong>{v.document_type}</strong> · {v.notes}</div>
-                <a href={v.document_url} target="_blank" rel="noreferrer" className="text-terracotta font-semibold underline inline-flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => openPrivateDocument(v.document_view_path || v.document_url).catch((e) => notify(e.message))}
+                  className="text-terracotta font-semibold underline inline-flex items-center gap-1"
+                >
                   <FileSearch className="w-3.5 h-3.5" /> Inspect Evidence File
-                </a>
+                </button>
               </div>
               <div className="flex items-center gap-2">
                 <span className="px-3 py-1 rounded-full bg-white border border-sand text-xs font-bold uppercase">{v.status}</span>
-                {v.status === "pending" && (
+                {(v.status === "pending" || v.status === "needs_info") && (
                   <>
                     <button
                       onClick={async () => {
@@ -141,9 +148,25 @@ export const AdminStudio: React.FC = () => {
                     </button>
                     <button
                       onClick={async () => {
+                        const note = window.prompt("What additional information is needed from the artisan?");
+                        if (!note) return;
                         await apiFetch(`/api/admin/verification-queue/${v.id}/decide`, {
                           method: "POST",
-                          body: JSON.stringify({ status: "rejected", reviewer_notes: "Clearer workshop evidence needed" }),
+                          body: JSON.stringify({ status: "needs_info", reviewer_notes: note }),
+                        });
+                        loadAll();
+                      }}
+                      className="px-4 py-1.5 rounded-full bg-gold text-espresso text-xs font-semibold"
+                    >
+                      Need more info
+                    </button>
+                    <button
+                      onClick={async () => {
+                        const note = window.prompt("Reason for rejection (shared with the artisan):", "Clearer workshop evidence needed");
+                        if (!note) return;
+                        await apiFetch(`/api/admin/verification-queue/${v.id}/decide`, {
+                          method: "POST",
+                          body: JSON.stringify({ status: "rejected", reviewer_notes: note }),
                         });
                         loadAll();
                       }}
@@ -213,6 +236,9 @@ export const AdminStudio: React.FC = () => {
           )}
         </div>
       )}
+
+      {tab === "market" && <MarketPricePanel />}
+      {tab === "verification" && <AchievementReviewPanel />}
 
       {tab === "audit" && (
         <div className="bg-white rounded-3xl border border-sand p-6 space-y-2">

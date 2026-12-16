@@ -24,6 +24,12 @@ import { resolveProductImage } from "../../config/craftMedia";
 import { useAuth } from "../../context/AuthContext";
 import { AppLanguage, SUPPORTED_LANGUAGES } from "../../i18n/translations";
 import { apiFetch, uploadFile } from "../../lib/api";
+import { AssistantChat } from "../../components/kalai/AssistantChat";
+import { CraftStoryStudio, RescuePanel, TrustPassportPanel } from "../../components/kalai/ArtisanPanels";
+import { KalaiMap } from "../../components/kalai/KalaiMap";
+import { AckList, CollabWorkspaceList } from "../../components/kalai/CollabWorkspace";
+import { FairPricePanel, WhatIfPanel } from "../../components/kalai/PricingTools";
+import { BadgeCheck, Bot, Calculator, LifeBuoy, Map as MapIcon, Mic2 } from "lucide-react";
 
 export const ArtisanStudio: React.FC = () => {
   const { user, lang, setLang, tk } = useAuth();
@@ -47,9 +53,9 @@ export const ArtisanStudio: React.FC = () => {
   const [voiceTranscript, setVoiceTranscript] = useState(
     "நான் காஞ்சிபுரத்தில் இயற்கை சாய பருத்தி நூலில் 5 மணி நேரத்தில் இந்த பூத்தையல் பையை நெய்து தைத்தேன்."
   );
-  const [matCost, setMatCost] = useState(300);
-  const [labCost, setLabCost] = useState(500);
-  const [othCost, setOthCost] = useState(50);
+  const [matCost, setMatCost] = useState(0); // no placeholder costs: artisan must enter real figures
+  const [labCost, setLabCost] = useState(0);
+  const [othCost, setOthCost] = useState(0);
   const [estHours, setEstHours] = useState(5);
   const [uploadedImgUrl, setUploadedImgUrl] = useState("");
   const [voiceDraft, setVoiceDraft] = useState<any | null>(null);
@@ -157,6 +163,10 @@ export const ArtisanStudio: React.FC = () => {
   };
 
   const handleGenerateVoiceDraft = async () => {
+    if (!(Number(matCost) > 0) || !(Number(labCost) > 0) || !(Number(estHours) > 0)) {
+      notify("Enter your real material cost, labour cost and hours first — KALAI never prices with placeholder numbers.");
+      return;
+    }
     try {
       const res = await apiFetch("/api/ai/voice-to-product", {
         method: "POST",
@@ -171,7 +181,9 @@ export const ArtisanStudio: React.FC = () => {
         }),
       });
       setVoiceDraft(res);
-      setFinalPrice(Math.round(res.pricing_suggestion.suggested_min_price));
+      // The agent workflow returns its price band as `profit_guardian` (deterministic pricing agent).
+      const band = res.profit_guardian || {};
+      if (Number(band.suggested_min_price) > 0) setFinalPrice(Math.round(band.suggested_min_price));
       notify("Draft ready! Review Declared vs Observed details and approve to publish.");
     } catch (e: any) {
       notify(e.message);
@@ -180,6 +192,10 @@ export const ArtisanStudio: React.FC = () => {
 
   const handleApproveAndCreateProduct = async () => {
     if (!voiceDraft) return;
+    if (!(Number(matCost) > 0) || !(Number(labCost) > 0) || !(Number(finalPrice) > 0)) {
+      notify("Material cost, labour cost and your final price are required before publishing.");
+      return;
+    }
     const d = voiceDraft.draft;
     try {
       await apiFetch("/api/products", {
@@ -216,6 +232,10 @@ export const ArtisanStudio: React.FC = () => {
   };
 
   const runProfitCheck = async () => {
+    if (!(Number(matCost) > 0) || !(Number(labCost) > 0)) {
+      notify("Enter your real material and labour costs to run the profit check.");
+      return;
+    }
     const res = await apiFetch("/api/profit-guardian/calculate", {
       method: "POST",
       body: JSON.stringify({
@@ -274,6 +294,12 @@ export const ArtisanStudio: React.FC = () => {
     { id: "collaboration", label: tk("studio.collaboration"), icon: <Users className="w-4 h-4" /> },
     { id: "earnings", label: tk("studio.earnings"), icon: <Coins className="w-4 h-4" /> },
     { id: "story", label: tk("studio.story"), icon: <BookOpen className="w-4 h-4" /> },
+    { id: "assistant", label: "AI Assistant", icon: <Bot className="w-4 h-4" /> },
+    { id: "pricing", label: "Fair Price & What-If", icon: <Calculator className="w-4 h-4" /> },
+    { id: "passport", label: "Trust Passport", icon: <BadgeCheck className="w-4 h-4" /> },
+    { id: "craftstories", label: "Craft Stories", icon: <Mic2 className="w-4 h-4" /> },
+    { id: "map", label: "Buyer Map", icon: <MapIcon className="w-4 h-4" /> },
+    { id: "rescue", label: "Order Rescue", icon: <LifeBuoy className="w-4 h-4" /> },
     { id: "settings", label: tk("studio.settings"), icon: <Settings className="w-4 h-4" /> },
   ];
 
@@ -463,17 +489,17 @@ export const ArtisanStudio: React.FC = () => {
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                         <div className="p-3 rounded-2xl bg-white border border-sand">
                           <div className="font-bold text-espresso mb-1">Declared by Artisan</div>
-                          <div>{(voiceDraft.declared_vs_observed.declared_by_artisan.materials || []).join(", ")}</div>
+                          <div>{(voiceDraft.declared_vs_observed?.declared_by_artisan?.materials || []).join(", ")}</div>
                         </div>
                         <div className="p-3 rounded-2xl bg-amber-50 border border-gold/60">
                           <div className="font-bold text-walnut mb-1">AI Observed (Unverified)</div>
-                          <div>{(voiceDraft.declared_vs_observed.ai_observed.notes || []).join(" ")}</div>
+                          <div>{(voiceDraft.declared_vs_observed?.ai_observed?.notes || []).join(" ")}</div>
                         </div>
                       </div>
 
                       <div className="p-3 rounded-2xl bg-white border border-sand space-y-2 text-xs">
                         <div className="font-bold text-espresso">
-                          Suggested Fair Price: ₹{voiceDraft.pricing_suggestion.suggested_min_price} – ₹{voiceDraft.pricing_suggestion.suggested_max_price}
+                          Suggested Fair Price: ₹{voiceDraft.profit_guardian?.suggested_min_price ?? "—"} – ₹{voiceDraft.profit_guardian?.suggested_max_price ?? "—"}
                         </div>
                         <div className="flex items-center gap-3">
                           <label className="font-semibold text-walnut">Your Final Price (₹):</label>
@@ -975,6 +1001,20 @@ export const ArtisanStudio: React.FC = () => {
       )}
 
       {/* 8. SETTINGS (Language, Verification Evidence, Support Schemes) */}
+      {tab === "collaboration" && <CollabWorkspaceList role="artisan" />}
+      {(tab === "enquiries" || tab === "orders") && <AckList />}
+      {tab === "assistant" && <AssistantChat kind="artisan" defaultLanguage={lang} />}
+      {tab === "pricing" && (
+        <div className="space-y-6">
+          <FairPricePanel language={lang} />
+          <WhatIfPanel language={lang} />
+        </div>
+      )}
+      {tab === "passport" && <TrustPassportPanel />}
+      {tab === "craftstories" && <CraftStoryStudio products={products} />}
+      {tab === "map" && <KalaiMap mode="artisan" />}
+      {tab === "rescue" && <RescuePanel orders={orders} />}
+
       {tab === "settings" && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="bg-white rounded-3xl border border-sand p-6 space-y-4">

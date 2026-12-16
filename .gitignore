@@ -26,3 +26,8 @@ Thumbs.db
 .idea/
 *.log
 *.zip
+
+# Environment files with real keys
+frontend/.env
+.env
+backend/private_docs/

@@ -8,7 +8,7 @@ services:
     environment:
       POSTGRES_DB: kalai_connect
       POSTGRES_USER: kalai_user
-      POSTGRES_PASSWORD: kalai_dev_password_change_me
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the project-root .env}
     ports:
       - "5432:5432"
     volumes:
@@ -31,7 +31,7 @@ services:
     env_file:
       - ./backend/.env
     environment:
-      DATABASE_URL: postgresql+psycopg2://kalai_user:kalai_dev_password_change_me@postgres:5432/kalai_connect
+      DATABASE_URL: postgresql+psycopg2://kalai_user:${POSTGRES_PASSWORD}@postgres:5432/kalai_connect
     ports:
       - "8000:8000"
     volumes:
@@ -41,6 +41,11 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        VITE_MAPS_PUBLIC_KEY: ${VITE_MAPS_PUBLIC_KEY:-}
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-}
+        VITE_SUPABASE_PUBLISHABLE_KEY: ${VITE_SUPABASE_PUBLISHABLE_KEY:-}
+        VITE_SHOW_DEMO_LOGINS: ${VITE_SHOW_DEMO_LOGINS:-true}
     container_name: kalai_connect_web
     restart: unless-stopped
     depends_on:

@@ -20,6 +20,10 @@ import { resolveArtisanPortrait, resolveProductImage } from "../../config/craftM
 import { useAuth } from "../../context/AuthContext";
 import { AppLanguage, SUPPORTED_LANGUAGES } from "../../i18n/translations";
 import { apiFetch, uploadFile } from "../../lib/api";
+import { AssistantChat } from "../../components/kalai/AssistantChat";
+import { KalaiMap } from "../../components/kalai/KalaiMap";
+import { AckList, BuyerCancelPanel, CollabWorkspaceList } from "../../components/kalai/CollabWorkspace";
+import { Bot, Map as MapIcon } from "lucide-react";
 
 export const BuyerStudio: React.FC = () => {
   const { user, lang, setLang, tk } = useAuth();
@@ -144,6 +148,8 @@ export const BuyerStudio: React.FC = () => {
     { id: "enquiries", label: tk("buyer.enquiries"), icon: <MessageSquare className="w-4 h-4" /> },
     { id: "orders", label: tk("studio.orders"), icon: <ClipboardList className="w-4 h-4" /> },
     { id: "saved", label: tk("buyer.saved"), icon: <Bookmark className="w-4 h-4" /> },
+    { id: "assistant", label: "AI Assistant", icon: <Bot className="w-4 h-4" /> },
+    { id: "map", label: "Artisan Map", icon: <MapIcon className="w-4 h-4" /> },
     { id: "settings", label: tk("studio.settings"), icon: <Settings className="w-4 h-4" /> },
   ];
 
@@ -573,6 +579,17 @@ export const BuyerStudio: React.FC = () => {
       )}
 
       {/* 7. SETTINGS */}
+      {tab === "orders" && (
+        <div className="space-y-6">
+          <CollabWorkspaceList role="buyer" />
+          <BuyerCancelPanel />
+          <AckList />
+        </div>
+      )}
+      {tab === "enquiries" && <AckList />}
+      {tab === "assistant" && <AssistantChat kind="buyer" defaultLanguage={lang} />}
+      {tab === "map" && <KalaiMap mode="buyer" />}
+
       {tab === "settings" && (
         <div className="bg-white rounded-3xl border border-sand p-6 space-y-4 max-w-xl">
           <h2 className="font-serif text-2xl font-bold text-espresso">Buyer Studio Settings</h2>

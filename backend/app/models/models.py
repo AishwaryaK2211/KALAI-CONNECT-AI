@@ -603,3 +603,23 @@ class AuditLog(Base):
     entity_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     details: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class AgentExecutionLog(Base):
+    __tablename__ = "agent_execution_logs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    request_id: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    user_role: Mapped[str] = mapped_column(String(32), default="system")
+    workflow_name: Mapped[str] = mapped_column(String(64), default="direct_agent", index=True)
+    agent_name: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    step_order: Mapped[int] = mapped_column(Integer, default=1)
+    execution_status: Mapped[str] = mapped_column(String(32), default="success", index=True)
+    input_summary: Mapped[dict] = mapped_column(JSON, default=dict)
+    output_summary: Mapped[dict] = mapped_column(JSON, default=dict)
+    ai_provider: Mapped[str] = mapped_column(String(64), default="deterministic")
+    latency_ms: Mapped[float] = mapped_column(Float, default=0.0)
+    human_approval_required: Mapped[bool] = mapped_column(Boolean, default=False)
+    error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

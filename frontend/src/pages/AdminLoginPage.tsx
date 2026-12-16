@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ShieldCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import kalaiLogo from "../assets/kalai-logo.jpg";
 
 export const AdminLoginPage: React.FC = () => {
   const [email, setEmail] = useState("");
@@ -32,12 +33,16 @@ export const AdminLoginPage: React.FC = () => {
   return (
     <div className="min-h-screen pt-28 pb-16 bg-espresso text-ivory px-4 flex items-center justify-center">
       <div className="max-w-md w-full bg-ivory text-espresso rounded-3xl border-2 border-gold p-8 shadow-2xl">
-        <div className="flex items-center gap-3 mb-5">
-          <div className="w-11 h-11 rounded-2xl bg-espresso text-gold flex items-center justify-center">
-            <ShieldCheck className="w-6 h-6" />
-          </div>
+        <div className="flex items-center gap-3.5 mb-5">
+          <img
+            src={kalaiLogo}
+            alt="KALAI logo"
+            className="w-12 h-12 object-contain rounded-xl bg-[#FCF9F2] p-0.5 border border-gold/40 shadow-sm shrink-0"
+          />
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-widest text-terracotta">Protected Governance</div>
+            <div className="text-[11px] font-bold uppercase tracking-widest text-terracotta inline-flex items-center gap-1">
+              <ShieldCheck className="w-3.5 h-3.5" /> KALAI Governance
+            </div>
             <h1 className="font-serif text-2xl font-bold">Verification Officer Portal</h1>
           </div>
         </div>

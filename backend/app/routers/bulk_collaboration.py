@@ -5,6 +5,7 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.agents.contracts import OrchestratorRequest
 from app.agents.orchestrator import orchestrator
 from app.core.security import get_current_user, require_roles
 from app.db.session import get_db
@@ -35,6 +36,29 @@ from app.services.delay_engine import create_milestones_for_order
 from app.services.notification_service import send_notification
 from app.services.pdf_service import generate_commitment_pdf
 from app.services.qr_service import compute_tamper_hash
+
+PLATFORM_FEE_PCT = 5.0  # disclosed platform fee on gross allocation value
+
+
+def _declared_expenses(db, artisan_id: int, category: str, qty: int) -> tuple[float, float]:
+    from app.models.models import Product as _P
+
+    p = (
+        db.query(_P).filter(_P.artisan_id == artisan_id, _P.category.ilike(f"%{(category or '').split()[0] if category else ''}%"))
+        .order_by(_P.updated_at.desc()).first()
+    )
+    if not p or (not p.material_cost and not p.labour_cost):
+        return 0.0, 0.0
+    return round(p.material_cost * qty, 2), round(p.labour_cost * qty, 2)
+
+
+def _assert_bulk_access(db, bulk, user) -> None:
+    """Buyers may act only on their own bulk requirements (cooperative/admin keep oversight)."""
+    if user.role == "buyer":
+        bp = db.query(BuyerProfile).filter(BuyerProfile.user_id == user.id).first()
+        if not bp or bp.id != bulk.buyer_id:
+            raise HTTPException(status_code=404, detail="Bulk requirement not found.")
+
 
 router = APIRouter(tags=["Bulk Collaboration, What-If & Commitments"])
 
@@ -176,7 +200,41 @@ def regenerate_allocations(
     bulk = db.query(BulkRequirement).filter(BulkRequirement.id == bulk_id).first()
     if not bulk:
         raise HTTPException(status_code=404, detail="Bulk requirement not found.")
+    _assert_bulk_access(db, bulk, current_user)
     return propose_bulk_allocations(db, bulk, persist=True)
+
+
+@router.post("/api/bulk-requirements/{bulk_id}/collaboration-plan")
+def orchestrated_bulk_collaboration_plan(
+    bulk_id: int,
+    persist: bool = False,
+    current_user: User = Depends(require_roles("cooperative", "buyer", "artisan", "admin")),
+    db: Session = Depends(get_db),
+):
+    """Run CentralOrchestrator multi-agent bulk workflow (Demand -> Matching -> Collaboration -> Pricing)."""
+    bulk = db.query(BulkRequirement).filter(BulkRequirement.id == bulk_id).first()
+    if not bulk:
+        raise HTTPException(status_code=404, detail="Bulk requirement not found.")
+    res = orchestrator.orchestrate(
+        db,
+        current_user,
+        OrchestratorRequest(
+            workflow="BULK_COLLABORATION",
+            intent_text=f"Plan multi-artisan collaboration for bulk requirement #{bulk_id}",
+            language_preference=current_user.preferred_language or "en",
+            payload={
+                "bulk_requirement_id": bulk.id,
+                "craft_category": bulk.craft_category,
+                "quantity": bulk.quantity,
+                "budget_per_unit": bulk.budget_per_unit,
+                "target_deadline": bulk.target_deadline.isoformat(),
+                "persist": persist,
+            },
+        ),
+    )
+    if res.execution_status == "permission_denied":
+        raise HTTPException(status_code=403, detail=res.errors[0] if res.errors else "Permission denied.")
+    return res.model_dump()
 
 
 @router.get("/api/artisan/allocations")
@@ -229,6 +287,10 @@ def decide_allocation(
             accept_allocation_atomically(db, alloc, qty, notes=req.notes)
         except ValueError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
+        if alloc.bulk_requirement_id:
+            from app.routers.rescue_ack import ack_for_allocation
+
+            ack_for_allocation(db, alloc, current_user)
     else:
         alloc.artisan_decision = req.decision
         alloc.artisan_notes = req.notes
@@ -261,6 +323,7 @@ def generate_consolidated_quote(
     bulk = db.query(BulkRequirement).filter(BulkRequirement.id == bulk_id).first()
     if not bulk:
         raise HTTPException(status_code=404, detail="Bulk requirement not found.")
+    _assert_bulk_access(db, bulk, current_user)
     allocs = db.query(OrderAllocation).filter(OrderAllocation.bulk_requirement_id == bulk.id).all()
     accepted = [a for a in allocs if a.artisan_decision == "accepted"]
     if not accepted:
@@ -271,7 +334,8 @@ def generate_consolidated_quote(
 
     total_qty = sum(a.accepted_quantity for a in accepted)
     weighted_payout = sum(a.accepted_quantity * a.unit_payout for a in accepted)
-    unit_price = round((weighted_payout / max(1, total_qty)) * 1.08, 2)  # Includes 8% logistics/platform facilitation
+    # Fixed: no hidden multiplier. Quote = exactly what artisans approved as their payout.
+    unit_price = round(weighted_payout / max(1, total_qty), 2)
     total_amount = round(unit_price * total_qty, 2)
 
     avg_weekly = sum(
@@ -383,9 +447,10 @@ def confirm_quotation_to_order(
         a.order_id = order.id
         create_milestones_for_order(db, order, allocation=a)
         gross = round(a.accepted_quantity * a.unit_payout, 2)
-        mat = round(gross * 0.35, 2)
-        lab = round(gross * 0.45, 2)
-        fee = round(gross * 0.05, 2)
+        # Fixed: expenses come only from the artisan's own declared costs (latest product in this
+        # category), never from invented percentages. Unknown expenses are recorded as 0 and flagged.
+        mat, lab = _declared_expenses(db, a.artisan_id, bulk.craft_category, a.accepted_quantity)
+        fee = round(gross * PLATFORM_FEE_PCT / 100.0, 2)
         net = round(gross - fee, 2)
         db.add(
             EarningsLedger(
