@@ -5,6 +5,7 @@ import logging
 from functools import lru_cache
 from pathlib import Path
 from typing import List
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -24,6 +25,22 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
 
     DATABASE_URL: str = "sqlite:///./kalai_connect.db"
+
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def _normalise_database_url(cls, v: str) -> str:
+        """Accept provider URLs as given (e.g. Supabase's postgresql://...). Uses the psycopg2 driver and requires SSL
+        for any non-local Postgres host."""
+        v = (v or "").strip()
+        if v.startswith("postgres://"):
+            v = "postgresql://" + v[len("postgres://"):]
+        if v.startswith("postgresql://"):
+            v = "postgresql+psycopg2://" + v[len("postgresql://"):]
+        if v.startswith("postgresql") and "sslmode=" not in v:
+            host = v.split("@")[-1].split("/")[0].split(":")[0].lower()
+            if host not in ("localhost", "127.0.0.1", "postgres", "db"):
+                v += ("&" if "?" in v else "?") + "sslmode=require"
+        return v
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000"
 
     # Gemini AI & Agent Orchestration

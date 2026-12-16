@@ -39,9 +39,27 @@ from app.seed import seed_demo_data
 settings = get_settings()
 
 
+def enforce_row_level_security(bind) -> None:
+    """PostgreSQL/Supabase only: make sure every table has RLS on (no policies = the public Supabase Data API sees
+    nothing). The backend connects as the table owner, which bypasses RLS, so the app is unaffected."""
+    if bind.dialect.name != "postgresql":
+        return
+    from sqlalchemy import text
+
+    with bind.begin() as conn:
+        missing = [r[0] for r in conn.execute(text(
+            "SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+            "WHERE n.nspname = current_schema() AND c.relkind = 'r' AND NOT c.relrowsecurity"))]
+        for t in missing:
+            conn.execute(text(f'ALTER TABLE "{t}" ENABLE ROW LEVEL SECURITY'))
+    if missing:
+        logging.getLogger("kalai.security").info("Enabled RLS on %d table(s): %s", len(missing), ", ".join(missing))
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
+    enforce_row_level_security(engine)
     db = SessionLocal()
     try:
         seed_demo_data(db)
