@@ -1,7 +1,7 @@
 # KALAI Agentic AI Architecture & Integration Report
 
 ## 1. Overview
-The KALAI platform (`e:\KALAI-CONNECT`) has been additively upgraded on branch `feat-agentic-ai` with **One Central AI Orchestrator** (`CentralOrchestrator`) and **Nine Specialised AI Agents**, strictly preserving all existing frontend pages, colour palette, authentication, database tables, deterministic engines, and API endpoints.
+The KALAI platform has been additively upgraded on branch `feat-agentic-ai` with **One Central AI Orchestrator** (`CentralOrchestrator`) and **Nine Specialised AI Agents**, strictly preserving all existing frontend pages, colour palette, authentication, database tables, deterministic engines, and API endpoints.
 
 ## 2. Central Orchestrator & Guardrails
 - **Orchestrator**: `backend/app/agents/orchestrator.py` (`CentralOrchestrator`, singleton `orchestrator`)

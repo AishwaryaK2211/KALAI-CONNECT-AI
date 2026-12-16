@@ -1,4 +1,4 @@
-# KALAI CONNECT AI — MASTER UPGRADE PROMPT (for Claude Code, run inside E:\KALAI-CONNECT)
+# KALAI CONNECT AI — MASTER UPGRADE PROMPT (for Claude Code, run inside the project root)
 
 Act as a Senior Full-Stack Developer, AI Engineer, Database Architect and UI/UX Designer.
 Upgrade my **existing** KALAI CONNECT AI application. Add the features below and repair what is broken.

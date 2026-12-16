@@ -31,3 +31,20 @@ Thumbs.db
 frontend/.env
 .env
 backend/private_docs/
+
+# Extra safety: any env variant anywhere (templates stay tracked), databases, keys
+**/.env
+**/.env.*
+!**/.env.example
+*.db
+*.sqlite
+*.sqlite3
+*.pem
+*.key
+*.p12
+# Loose personal/stock photos in the project root (app assets live under frontend/ and backend/media_seed/)
+/*.jpg
+/*.jpeg
+/*.png
+/*.avif
+/*.webp

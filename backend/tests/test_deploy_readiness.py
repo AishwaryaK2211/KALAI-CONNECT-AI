@@ -83,6 +83,25 @@ class MediaSeedRestoreTests(unittest.TestCase):
         self.assertEqual(dest.read_bytes(), b"keep-me")
 
 
+class DemoArtworkTests(unittest.TestCase):
+    def test_demo_artwork_ships_inside_backend_and_is_restored(self):
+        real = Path(media_seed.__file__).resolve().parents[2] / "media_seed" / "demo"
+        names = {"weaver_loom.jpg", "collective_embroidery.jpg", "heritage_patron.jpg"}
+        self.assertEqual({p.name for p in real.glob("*.jpg")}, names)
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            seed = tmp / "seed"
+            shutil.copytree(real, seed / "demo")
+            with mock.patch.object(media_seed, "SEED_DIR", seed):
+                db = SessionLocal()
+                stats = media_seed.sync_media_seed(db, tmp / "uploads")
+                db.close()
+            self.assertEqual(stats["files_copied"], 3)
+            self.assertEqual({p.name for p in (tmp / "uploads" / "demo").iterdir()}, names)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
 class ProductionGuardTests(unittest.TestCase):
     def _prod(self, **kw):
         base = dict(APP_ENV="production", PUBLIC_BASE_URL="https://kalai.example.org",

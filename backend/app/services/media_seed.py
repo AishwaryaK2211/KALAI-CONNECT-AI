@@ -42,6 +42,10 @@ def sync_media_seed(db, uploads: Path | None = None) -> dict:
     if not SEED_DIR.exists():
         return {"skipped": "no media_seed folder", **stats}
 
+    # Seeded demo artwork (/uploads/demo/*.jpg) referenced by demo listings and passports.
+    for src in sorted((SEED_DIR / "demo").glob("*.jpg")):
+        stats["files_copied"] += _copy_if_missing(src, uploads / "demo" / src.name)
+
     folk_manifest = SEED_DIR / "folk_art_manifest.json"
     if folk_manifest.exists():
         entries = json.loads(folk_manifest.read_text(encoding="utf-8"))

@@ -133,7 +133,8 @@ private `DEMO_ACCOUNT_PASSWORD`, and build the frontend with `VITE_SHOW_DEMO_LOG
 - **Revathi (Manamadurai Terracotta):** `revathi@demo.kalaiconnect.in` / `KalaiDemo2026!`
 - **Chennai Boutique (Buyer):** `chennaiboutique@demo.kalaiconnect.in` / `KalaiDemo2026!`
 - **TN Craft Collective (Cooperative):** `collective@demo.kalaiconnect.in` / `KalaiDemo2026!`
-- **Platform Verification Officer (Admin):** `officer@kalaiconnect.in` / `KalaiAdmin!2026#Secure` (via `/admin-login`)
+- **Platform Verification Officer (Admin):** `officer@kalaiconnect.in` via `/admin-login`. The password is not published:
+  it comes from `ADMIN_BOOTSTRAP_PASSWORD` in your `backend/.env`; set or change it with `python -m scripts.set_admin_password --update-env`.
 
 ---
 

@@ -61,10 +61,19 @@ DEMO_ACCOUNTS = {
 
 def _stage_demo_images() -> dict[str, str]:
     """Copy the 3 heritage artwork images into uploads/demo/ for seeded listings."""
-    root = Path(__file__).resolve().parents[2]
     demo_dir = settings.upload_path / "demo"
     demo_dir.mkdir(parents=True, exist_ok=True)
     mapping = {}
+    # Preferred source: backend/media_seed/demo (inside the backend Docker build context).
+    seed_demo = Path(__file__).resolve().parents[1] / "media_seed" / "demo"
+    for key, name in (("weaver", "weaver_loom.jpg"), ("collective", "collective_embroidery.jpg"), ("patron", "heritage_patron.jpg")):
+        if (seed_demo / name).exists():
+            shutil.copyfile(seed_demo / name, demo_dir / name)
+            mapping[key] = f"/uploads/demo/{name}"
+    if len(mapping) == 3:
+        return mapping
+    # Fallback: the original artwork files in the repository root (local development).
+    root = Path(__file__).resolve().parents[2]
     for jpg in sorted(root.glob("*.jpg")):
         if jpg.name.startswith("FvsX"):
             dest = demo_dir / "weaver_loom.jpg"
